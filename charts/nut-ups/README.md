@@ -33,6 +33,19 @@ Alert titles name the UPS, e.g. "UPS: Tripp Lite - Power outage - on battery". W
 
 For equipment to come back up after the outage, set the BIOS option "Restore on AC power loss" to **Power On** on each machine.
 
+### Waking machines that shut down early
+
+A machine that sheds itself early in an outage (for example [nut-client](../nut-client) with `earlyShutdown`) is still off when mains returns, because its outlets never lost power. List it under `wakeOnLan.targets` and, on the primary UPS's `ONLINE` event, a Wake-on-LAN packet goes to it every `interval` (60 s), `attempts` (10) times, stopping if the UPS goes back on battery. The repeats cover a machine that was still shutting down when power returned.
+
+```yaml
+wakeOnLan:
+  targets:
+    - name: my-lab
+      mac: "00:e0:27:83:01:31"
+```
+
+Each target needs WOL enabled in its BIOS and NIC: `ethtool <nic>` should show `Wake-on: g` (persist it, e.g. `nmcli con modify <con> 802-3-ethernet.wake-on-lan magic`).
+
 ## Install
 
 ```bash

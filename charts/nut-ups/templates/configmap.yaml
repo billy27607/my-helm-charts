@@ -139,9 +139,46 @@ data:
     title="$(label "$name") - $title"
     detail=" - $(/scripts/summary.sh "$name")"
     /scripts/push.sh "$title" "$*$detail" "$prio" "$tags" > /run/nut/stdout 2>&1 &
+    {{- if .Values.wakeOnLan.targets }}
+    # Mains back: wake machines that shut themselves down early (their outlets
+    # never lost power, so "power on after AC loss" doesn't fire for them)
+    if [ "${NOTIFYTYPE:-}" = ONLINE ] && [ "$name" = "$PRIMARY" ]; then
+      setsid /scripts/wol.sh > /run/nut/stdout 2>&1 < /dev/null &
+    fi
+    {{- end }}
     {{- if gt (int .Values.shutdown.onBatteryTimeout) 0 }}
     exec upssched "$@"
     {{- end }}
+
+  wol.sh: |
+    #!/bin/bash
+    # Send Wake-on-LAN to the configured machines a few times after mains
+    # power returns. Repeated because a machine may still be shutting down
+    # when power comes back; waking one that's already running is harmless.
+    {{- $w := .Values.wakeOnLan }}
+    source /scripts/lib.sh
+    log() { echo "$(date -Is) [wol] $*"; }
+    LOCK=/run/nut/wol.pid
+    # A newer power-restored event replaces an older loop
+    # (hostPID: check the old PID really is wol.sh before killing it)
+    old=$(cat "$LOCK" 2>/dev/null)
+    [ -n "$old" ] && tr '\0' ' ' < "/proc/$old/cmdline" 2>/dev/null | grep -q "/scripts/wol.sh" && kill "$old"
+    echo $$ > "$LOCK"
+    for attempt in $(seq 1 {{ int $w.attempts }}); do
+      status=$(upsc "$PRIMARY@localhost" ups.status 2>/dev/null)
+      if [[ " $status " != *" OL "* ]]; then
+        log "UPS status '$status' - not on mains, stopping"; break
+      fi
+      {{- range $w.targets }}
+      if wakeonlan -i {{ $w.broadcast }} -p {{ $w.port }} {{ .mac }} >/dev/null; then
+        (( attempt == 1 )) && log "Sent wake to {{ .name }} ({{ .mac }}); repeating every {{ $w.interval }}s, {{ $w.attempts }} times"
+      else
+        log "Failed to send wake to {{ .name }}"
+      fi
+      {{- end }}
+      sleep {{ int $w.interval }}
+    done
+    rm -f "$LOCK"
 
   upssched-cmd.sh: |
     #!/bin/bash

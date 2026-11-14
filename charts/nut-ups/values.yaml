@@ -9,7 +9,7 @@
 
 image:
   repository: ghcr.io/billy27607/nut-ups
-  tag: "1.1.0"
+  tag: "1.2.0"
   # IfNotPresent on purpose: after a power outage the node may boot before the
   # internet is back, and the pod must still start from the cached image.
   pullPolicy: IfNotPresent
@@ -77,6 +77,21 @@ shutdown:
   hostCommand: "systemctl poweroff"
   # true = log what would happen but don't cut UPS power or power off the host
   dryRun: false
+
+# Wake-on-LAN for machines that shut themselves down early in an outage (for
+# example nut-client with earlyShutdown). Their outlets never lose power, so
+# the BIOS "power on after AC loss" doesn't bring them back. When mains returns,
+# a magic packet is sent to each target every `interval` seconds, `attempts`
+# times (stops if the UPS goes back on battery). Enable WOL in each target's
+# BIOS and NIC (ethtool <nic> | grep Wake-on should show g).
+wakeOnLan:
+  targets: []
+  # - name: my-lab
+  #   mac: "00:e0:27:83:01:31"
+  broadcast: 192.168.100.255   # needs hostNetwork: true
+  port: 9
+  attempts: 10
+  interval: 60
 
 # upsd accounts. Leave passwords empty to auto-generate (kept across upgrades).
 # Retrieve: kubectl get secret <release>-nut-ups -o jsonpath='{.data.monitor-password}' | base64 -d
