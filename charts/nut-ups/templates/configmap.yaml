@@ -162,8 +162,9 @@ data:
     # A newer power-restored event replaces an older loop
     # (hostPID: check the old PID really is wol.sh before killing it)
     old=$(cat "$LOCK" 2>/dev/null)
-    [ -n "$old" ] && tr '\0' ' ' < "/proc/$old/cmdline" 2>/dev/null | grep -q "/scripts/wol.sh" && kill "$old"
+    [ -n "$old" ] && tr '\0' ' ' 2>/dev/null < "/proc/$old/cmdline" | grep -q "/scripts/wol.sh" && kill "$old"
     echo $$ > "$LOCK"
+    trap 'rm -f "$LOCK"; exit 0' TERM INT
     for attempt in $(seq 1 {{ int $w.attempts }}); do
       status=$(upsc "$PRIMARY@localhost" ups.status 2>/dev/null)
       if [[ " $status " != *" OL "* ]]; then
