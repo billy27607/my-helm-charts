@@ -1,0 +1,83 @@
+# NUT client: runs upsmon as a "secondary" against a remote NUT server (for
+# example the nut-ups chart on another cluster) and powers off the node it runs
+# on when that server's UPS is about to run out.
+#
+# It never talks to the UPS hardware and never cuts UPS power; the server does
+# that after its clients (this one included) have shut down.
+
+image:
+  # The nut-ups image already contains upsmon, nsenter and curl
+  repository: ghcr.io/billy27607/nut-ups
+  tag: "1.1.0"
+  # IfNotPresent on purpose: after a power outage the node may boot before the
+  # internet is back, and the pod must still start from the cached image.
+  pullPolicy: IfNotPresent
+
+# The remote NUT server and the UPS that powers this node
+server:
+  host: 192.168.100.25
+  port: 3493
+  upsName: ups            # as defined on the server (nut-ups: ups.name)
+  label: "APC"            # shown in notification titles
+  # An account on the server with "upsmon secondary" (nut-ups: auth.monitorUser).
+  # Leave the password empty to reuse the one already stored in this chart's
+  # Secret; on first install it must be set.
+  # From nut-ups: kubectl get secret nut-ups -n ups -o jsonpath='{.data.monitor-password}' | base64 -d
+  user: monuser
+  password: ""
+
+shutdown:
+  # Number of power supplies in this node fed by that UPS (upsmon power value)
+  powerValue: 1
+  # Command run on the HOST (via nsenter into PID 1's namespaces)
+  hostCommand: "systemctl poweroff"
+  # true = log what would happen but don't power off the host
+  dryRun: true
+
+# Shed this node early in an outage, long before the server's low-battery
+# point, so the rest of the equipment on the UPS gets more runtime. Either
+# trigger powers this node off (0 = off); the countdown resets if mains power
+# returns first. Only this node shuts down; the server and its other clients
+# carry on. The normal low-battery/FSD shutdown still applies as a backstop.
+earlyShutdown:
+  afterSeconds: 0         # on battery this long, e.g. 120 (rides through short blips)
+  belowCharge: 0          # battery charge (%) at or below which to shut down, e.g. 80
+
+# Seconds without contact with the server before it counts as lost (DEADTIME).
+# While contact is lost upsmon can't see the UPS; if the UPS was last seen on
+# battery, upsmon assumes the worst and shuts down.
+deadTime: 25
+
+# Push notifications. The server already alerts on power events, so by default
+# this only alerts on what the server can't report: losing contact with the
+# server, and this node shutting down.
+notifications:
+  enabled: true
+  provider: ntfy          # ntfy is the only provider
+  title: "UPS"            # prefix for notification titles
+  lostContactRepeat: 3600 # seconds between repeated "lost contact" alerts
+  ntfy:
+    server: https://ntfy.sh
+    # Leave empty to reuse the one stored in this chart's Secret.
+    # From nut-ups: kubectl get secret nut-ups -n ups -o jsonpath='{.data.ntfy-topic}' | base64 -d
+    topic: ""
+    token: ""             # access token, only for a self-hosted server with auth
+  # upsmon events to push. Add ONBATT, ONLINE, LOWBATT for duplicate power alerts.
+  events: [COMMBAD, COMMOK, NOCOMM, FSD, SHUTDOWN]
+
+# Required: hostPID + privileged to power off the host
+securityContext:
+  privileged: true
+
+resources:
+  requests:
+    cpu: 5m
+    memory: 16Mi
+  limits:
+    memory: 64Mi
+
+nodeSelector: {}
+
+tolerations: []
+
+affinity: {}

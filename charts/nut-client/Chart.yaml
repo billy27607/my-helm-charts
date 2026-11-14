@@ -1,0 +1,6 @@
+apiVersion: v2
+name: nut-client
+description: NUT client (upsmon secondary) that powers off its node when a UPS served by a remote NUT server runs low
+type: application
+version: 0.1.0
+appVersion: "2.8.1"

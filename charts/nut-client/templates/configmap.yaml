@@ -1,0 +1,151 @@
+{{- $sv := .Values.server -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "nut-client.fullname" . }}-scripts
+  labels:
+    {{- include "nut-client.labels" . | nindent 4 }}
+data:
+  lib.sh: |
+    # Shared helpers, sourced by the other scripts
+    UPS="{{ $sv.upsName }}@{{ $sv.host }}:{{ $sv.port }}"
+    LABEL={{ $sv.label | default $sv.upsName | quote }}
+    host_name() { nsenter -t 1 -u hostname 2>/dev/null || echo host; }
+    summary() {
+      v() { upsc "$UPS" "$1" 2>/dev/null || echo "?"; }
+      local rt; rt=$(v battery.runtime | tr -cd 0-9)
+      echo "status $(v ups.status), battery $(v battery.charge)%, runtime $(( ${rt:-0} / 60 )) min, load $(v ups.load)%"
+    }
+
+  entrypoint.sh: |
+    #!/bin/bash
+    set -uo pipefail
+    source /scripts/lib.sh
+    log() { echo "$(date -Is) [nut-client] $*"; }
+
+    mkdir -p /etc/nut /run/nut
+    for f in nut.conf upsmon.conf; do cp "/config/$f" "/etc/nut/$f"; done
+    chmod 0640 /etc/nut/*
+    chmod 0770 /run/nut
+    # hostPID: true makes /proc/1 the host's init, so helper scripts log via this
+    ln -sfn /proc/$$/fd/1 /run/nut/stdout
+
+    stop_all() { log "Stopping upsmon"; upsmon -c stop 2>/dev/null || true; exit 0; }
+    trap stop_all TERM INT
+
+    # Don't start upsmon until the server answers: started blind, it would
+    # report lost contact immediately (and on battery it would assume the worst)
+    until upsc "$UPS" ups.status >/dev/null 2>&1; do
+      log "Waiting for NUT server $UPS"
+      sleep 10 & wait $!
+    done
+    upsmon -u root || { log "upsmon failed to start"; exit 1; }
+    log "Monitoring $LABEL at $UPS as a secondary on $(host_name) (dryRun={{ .Values.shutdown.dryRun }})"
+    {{- $e := .Values.earlyShutdown }}
+    EARLY_AFTER={{ int $e.afterSeconds }}
+    EARLY_CHARGE={{ int $e.belowCharge }}
+    if (( EARLY_AFTER > 0 || EARLY_CHARGE > 0 )); then
+      log "Early shutdown: after ${EARLY_AFTER}s on battery (0 = off) or at <= ${EARLY_CHARGE}% charge (0 = off)"
+    fi
+
+    last=""; ob_since=0; early_done=0
+    while true; do
+      pgrep -x upsmon >/dev/null || { log "upsmon is not running - exiting so Kubernetes restarts the pod"; exit 1; }
+      status=$(upsc "$UPS" ups.status 2>/dev/null || echo UNREACHABLE)
+      if [ "$status" != "$last" ]; then
+        log "$LABEL: $( [ "$status" = UNREACHABLE ] && echo "server unreachable" || summary )"
+        last="$status"
+      fi
+
+      # Early shutdown: this node is shed well before the server's low-battery
+      # point so the remaining equipment gets more runtime. Local only: a
+      # secondary must never set FSD, which would shut down the whole UPS group.
+      # (While the server is unreachable upsmon's own rules apply.)
+      if [[ " $status " == *" OB "* ]]; then
+        (( ob_since > 0 )) || ob_since=$(date +%s)
+        if (( early_done == 0 )); then
+          on_batt=$(( $(date +%s) - ob_since ))
+          charge=$(upsc "$UPS" battery.charge 2>/dev/null | tr -cd 0-9)
+          reason=""
+          (( EARLY_AFTER > 0 && on_batt >= EARLY_AFTER )) && reason="on battery for ${on_batt}s"
+          (( EARLY_CHARGE > 0 )) && [ -n "$charge" ] && (( charge <= EARLY_CHARGE )) && reason="battery at ${charge}%"
+          if [ -n "$reason" ]; then
+            early_done=1
+            log "Early shutdown: $reason"
+            /scripts/push.sh "$LABEL - $(host_name) shutting down early" "Power outage: $reason. Shedding this node to save battery for the rest. $(summary)" 4 rotating_light &
+            /bin/bash /scripts/shutdown.sh & early_pid=$!
+          fi
+        fi
+      elif [[ " $status " == *" OL "* ]]; then
+        (( ob_since > 0 )) && log "Power back after $(( $(date +%s) - ob_since ))s on battery"
+        ob_since=0
+        {{- if .Values.shutdown.dryRun }}
+        # dry run: re-arm so the next outage tests it again
+        # (kill only our own shutdown.sh: with hostPID, pkill would match host processes)
+        (( early_done )) && { kill "$early_pid" 2>/dev/null; early_done=0; }
+        {{- end }}
+      fi
+      sleep 10 & wait $!
+    done
+
+  notify.sh: |
+    #!/bin/bash
+    # Called by upsmon for every event; log, and push the configured ones
+    source /scripts/lib.sh
+    echo "$(date -Is) [upsmon] ${NOTIFYTYPE:-EVENT}: $*" > /run/nut/stdout
+    case " {{ join " " .Values.notifications.events }} " in
+      *" ${NOTIFYTYPE:-} "*) ;;
+      *) exit 0 ;;
+    esac
+    h=$(host_name)
+    case "${NOTIFYTYPE:-}" in
+      ONBATT)   title="Power outage - on battery";            prio=4; tags=warning,zap ;;
+      ONLINE)   title="Power restored";                       prio=3; tags=electric_plug ;;
+      LOWBATT)  title="Battery low";                          prio=5; tags=rotating_light,battery ;;
+      FSD)      title="$h ordered to shut down";              prio=4; tags=rotating_light ;;
+      SHUTDOWN) title="$h shutting down";                     prio=4; tags=rotating_light ;;
+      REPLBATT) title="Replace battery";                      prio=4; tags=warning,battery ;;
+      COMMBAD|NOCOMM) title="$h lost contact with UPS server"; prio=4; tags=warning ;;
+      COMMOK)   title="$h reconnected to UPS server";         prio=2; tags=white_check_mark ;;
+      *)        title="${NOTIFYTYPE:-Event}";                 prio=3; tags=information_source ;;
+    esac
+    /scripts/push.sh "$LABEL - $title" "$* - $(summary)" "$prio" "$tags" > /run/nut/stdout 2>&1 &
+
+  shutdown.sh: |
+    #!/bin/bash
+    # upsmon SHUTDOWNCMD: the server set FSD, or the UPS is on battery and low
+    source /scripts/lib.sh
+    log() { echo "$(date -Is) [shutdown] $*" > /run/nut/stdout; }
+    log "Shutdown triggered: $LABEL $(summary)"
+    {{- if .Values.shutdown.dryRun }}
+    log "DRY RUN: would run on host: {{ .Values.shutdown.hostCommand }}"
+    log "DRY RUN: done. Delete this pod to resume monitoring"
+    {{- else }}
+    log "Powering off host: {{ .Values.shutdown.hostCommand }}"
+    nsenter -t 1 -m -u -i -n -p -- /bin/sh -c {{ .Values.shutdown.hostCommand | squote }} > /run/nut/stdout 2>&1 \
+      || log "Host power-off command failed (exit $?)"
+    {{- end }}
+    # Block so upsmon stays logged in to the server until the host is actually
+    # going down; the server waits for clients to log out before cutting power.
+    exec sleep infinity
+
+  push.sh: |
+    #!/bin/bash
+    # usage: push.sh <title> <message> [priority 1-5] [ntfy tags]
+    {{- $n := .Values.notifications }}
+    {{- if not $n.enabled }}
+    exit 0
+    {{- else }}
+    [ -n "${NTFY_TOPIC:-}" ] || exit 0
+    title="{{ $n.title }}: $1"; msg="$2"; prio="${3:-3}"; tags="${4:-}"
+    auth=()
+    [ -n "${NTFY_TOKEN:-}" ] && auth=(-H "Authorization: Bearer $NTFY_TOKEN")
+    # Retry: during an outage the internet link may take a moment to settle
+    for attempt in 1 2 3 4 5; do
+      curl -fsS --max-time 10 -o /dev/null "${auth[@]}" -H "Title: $title" -H "Priority: $prio" \
+        -H "Tags: $tags" -d "$msg" "{{ trimSuffix "/" $n.ntfy.server }}/$NTFY_TOPIC" && exit 0
+      sleep $(( attempt * 5 ))
+    done
+    echo "$(date -Is) [push] failed to send: $1"
+    exit 1
+    {{- end }}
