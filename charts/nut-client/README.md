@@ -41,13 +41,14 @@ The image is the nut-ups image (it already has `upsmon`, `nsenter` and `curl`). 
 docker save ghcr.io/billy27607/nut-ups:1.1.0 | ssh my-lab 'sudo k3s ctr images import -'
 ```
 
-The password and ntfy topic are needed on first install only. They're stored in the chart's Secret and kept across upgrades.
+The server password and notification credentials (use the same provider as the server) are needed on first install only. They're stored in the chart's Secret and kept across upgrades.
 
 ```bash
-PASS=$(kubectl --context bsmart -n ups get secret nut-ups -o jsonpath='{.data.monitor-password}' | base64 -d)
-TOPIC=$(kubectl --context bsmart -n ups get secret nut-ups -o jsonpath='{.data.ntfy-topic}' | base64 -d)
+sec() { kubectl --context bsmart -n ups get secret nut-ups -o jsonpath="{.data.$1}" | base64 -d; }
 helm --kube-context my-lab upgrade --install nut-client charts/nut-client -n ups --create-namespace \
-  --set server.password="$PASS" --set notifications.ntfy.topic="$TOPIC"
+  --set server.password="$(sec monitor-password)" \
+  --set notifications.pushover.userKey="$(sec pushover-user)" --set notifications.pushover.apiToken="$(sec pushover-token)"
+# or, for ntfy: --set notifications.provider=ntfy --set notifications.ntfy.topic="$(sec ntfy-topic)"
 ```
 
 It installs in **dry-run** mode (`shutdown.dryRun: true`): a shutdown is only logged. Test it, then switch:
@@ -68,7 +69,7 @@ To test a dry-run shutdown without an outage, set FSD on the server. **This shut
 
 ## Notifications
 
-The server already alerts on power events, so by default this client only pushes (to ntfy) what the server can't see:
+The server already alerts on power events, so by default this client only pushes (Pushover or ntfy, `notifications.provider`) what the server can't see:
 
 | Event | Alert |
 |---|---|
@@ -92,4 +93,6 @@ Add `ONBATT`, `ONLINE` or `LOWBATT` to `notifications.events` for duplicate powe
 | `earlyShutdown.afterSeconds` | `0` (off) | Power off after this long on battery |
 | `earlyShutdown.belowCharge` | `0` (off) | Power off at or below this battery % on battery |
 | `deadTime` | `25` | Seconds without contact before the server counts as lost |
-| `notifications.ntfy.topic` | required | ntfy topic (reuse the server's) |
+| `notifications.provider` | `pushover` | `pushover` or `ntfy` (same as the server) |
+| `notifications.pushover.userKey` / `apiToken` | required for pushover | Reuse the server's |
+| `notifications.ntfy.topic` | required for ntfy | Reuse the server's |

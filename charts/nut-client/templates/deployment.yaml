@@ -39,6 +39,16 @@ spec:
                 secretKeyRef:
                   name: {{ include "nut-client.fullname" . }}
                   key: ntfy-token
+            - name: PUSHOVER_USER
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "nut-client.fullname" . }}
+                  key: pushover-user
+            - name: PUSHOVER_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "nut-client.fullname" . }}
+                  key: pushover-token
           readinessProbe:
             exec:
               command: ["pgrep", "-x", "upsmon"]

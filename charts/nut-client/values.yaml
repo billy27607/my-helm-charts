@@ -53,9 +53,18 @@ deadTime: 25
 # server, and this node shutting down.
 notifications:
   enabled: true
-  provider: ntfy          # ntfy is the only provider
+  provider: pushover      # pushover | ntfy (use the same one as the server)
   title: "UPS"            # prefix for notification titles
   lostContactRepeat: 3600 # seconds between repeated "lost contact" alerts
+  # Pushover credentials. Leave empty to reuse the ones stored in this chart's
+  # Secret. From nut-ups: kubectl get secret nut-ups -n ups -o jsonpath='{.data.pushover-user}' | base64 -d
+  # (and pushover-token)
+  pushover:
+    userKey: ""
+    apiToken: ""
+    # Emergency priority repeats every `retry` seconds until acknowledged
+    retry: 60
+    expire: 1800
   ntfy:
     server: https://ntfy.sh
     # Leave empty to reuse the one stored in this chart's Secret.

@@ -136,14 +136,27 @@ data:
     {{- if not $n.enabled }}
     exit 0
     {{- else }}
-    [ -n "${NTFY_TOPIC:-}" ] || exit 0
     title="{{ $n.title }}: $1"; msg="$2"; prio="${3:-3}"; tags="${4:-}"
+    {{- if eq $n.provider "pushover" }}
+    if [ -z "${PUSHOVER_USER:-}" ] || [ -z "${PUSHOVER_TOKEN:-}" ]; then
+      echo "$(date -Is) [push] Pushover user key/API token not set; not sending: $1"; exit 1
+    fi
+    # Priority 1-5 maps to Pushover -2..2 (5 = emergency, repeats until acknowledged)
+    po=$(( prio - 3 ))
+    args=(--form-string "token=$PUSHOVER_TOKEN" --form-string "user=$PUSHOVER_USER"
+          --form-string "title=$title" --form-string "message=$msg" --form-string "priority=$po")
+    [ "$po" -ge 2 ] && args+=(--form-string "retry={{ $n.pushover.retry }}" --form-string "expire={{ $n.pushover.expire }}")
+    send() { curl -fsS --max-time 10 -o /dev/null "${args[@]}" https://api.pushover.net/1/messages.json; }
+    {{- else }}
+    [ -n "${NTFY_TOPIC:-}" ] || exit 0
     auth=()
     [ -n "${NTFY_TOKEN:-}" ] && auth=(-H "Authorization: Bearer $NTFY_TOKEN")
+    send() { curl -fsS --max-time 10 -o /dev/null "${auth[@]}" -H "Title: $title" -H "Priority: $prio" \
+               -H "Tags: $tags" -d "$msg" "{{ trimSuffix "/" $n.ntfy.server }}/$NTFY_TOPIC"; }
+    {{- end }}
     # Retry: during an outage the internet link may take a moment to settle
     for attempt in 1 2 3 4 5; do
-      curl -fsS --max-time 10 -o /dev/null "${auth[@]}" -H "Title: $title" -H "Priority: $prio" \
-        -H "Tags: $tags" -d "$msg" "{{ trimSuffix "/" $n.ntfy.server }}/$NTFY_TOPIC" && exit 0
+      send && exit 0
       sleep $(( attempt * 5 ))
     done
     echo "$(date -Is) [push] failed to send: $1"
