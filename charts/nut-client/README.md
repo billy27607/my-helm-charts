@@ -35,7 +35,7 @@ earlyShutdown:
 
 ## Install
 
-The image is the nut-ups image (it already has `upsmon`, `nsenter` and `curl`). Side-load it if the node can't pull from ghcr:
+The image is the nut-ups image (it already has `upsmon`, `nsenter` and `curl`). It isn't in any registry (see [nut-ups: The image is not in a registry](../nut-ups/README.md#the-image-is-not-in-a-registry)), so side-load it onto the node first. my-lab already has 1.1.0 cached; any nut-ups tag works.
 
 ```bash
 docker save ghcr.io/billy27607/nut-ups:1.1.0 | ssh my-lab 'sudo k3s ctr images import -'

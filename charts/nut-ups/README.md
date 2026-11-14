@@ -48,13 +48,38 @@ Each target needs WOL enabled in its BIOS and NIC: `ethtool <nic>` should show `
 
 ## Install
 
+### The image is not in a registry
+
+`ghcr.io/billy27607/nut-ups` has **never been pushed to ghcr**. Every tag only exists where it was built and side-loaded, and `pullPolicy: IfNotPresent` means the pod uses the node's cached copy. A node without the tag gets `ErrImagePull`.
+
+| Tag | Adds | Cached on |
+|---|---|---|
+| `1.2.0` (chart default) | `wakeonlan` | bsmart |
+| `1.1.0` | | bsmart, my-lab (used by nut-client) |
+
+So before installing on a new node, rebuilding a node, or after a k3s image prune, rebuild the image and side-load it (or push it once and make the ghcr package public):
+
 ```bash
-# Build the image (VS Code task "docker: Build nut-ups", tag 1.0.0), then either
-# push it (task "docker: Push nut-ups"; make the ghcr package public) or side-load it:
-docker save ghcr.io/billy27607/nut-ups:1.0.0 | ssh bsmart 'sudo k3s ctr images import -'
+# VS Code task "docker: Build nut-ups" (asks for the tag), or:
+docker build --platform linux/amd64 -t ghcr.io/billy27607/nut-ups:1.2.0 charts/nut-ups
+docker save ghcr.io/billy27607/nut-ups:1.2.0 | ssh bsmart 'sudo k3s ctr images import -'
+ssh bsmart 'sudo k3s ctr images ls -q | grep nut-ups'   # check
 
 scripts/k8s-helpers.sh helm-install nut-ups nut-ups --namespace=ups
 ```
+
+When the Dockerfile changes, bump the tag (`image.tag` in `values.yaml`) instead of reusing one. With `IfNotPresent`, a node keeps running its old cached copy of a reused tag.
+
+### Upgrading
+
+Pass the values explicitly rather than `--reuse-values`: `--reuse-values` keeps the old release's values, so keys added in a newer chart version (for example `wakeOnLan`) are missing. Passwords and notification credentials don't need re-passing because they persist in the Secret. For bsmart:
+
+```bash
+helm --kube-context bsmart upgrade nut-ups charts/nut-ups -n ups --set shutdown.dryRun=false \
+  --set-json 'wakeOnLan.targets=[{"name":"my-lab","mac":"00:e0:27:83:01:31"}]'
+```
+
+The pod restarts, so expect a "Monitor started" alert, and clients may briefly report lost contact.
 
 Try it with `--set shutdown.dryRun=true` first. Then simulate an outage by pulling the UPS's wall plug: logs should show `ONBATT`, and when the battery reaches the threshold, the dry-run shutdown. Delete the pod to clear the FSD state.
 
