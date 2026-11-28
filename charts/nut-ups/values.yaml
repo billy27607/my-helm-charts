@@ -9,7 +9,7 @@
 
 image:
   repository: ghcr.io/billy27607/nut-ups
-  tag: "1.2.0"
+  tag: "1.3.0"
   # IfNotPresent on purpose: after a power outage the node may boot before the
   # internet is back, and the pod must still start from the cached image.
   pullPolicy: IfNotPresent
@@ -32,6 +32,8 @@ ups:
   vendorId: "051d"        # APC; set productId too if more than one APC device is attached
   productId: ""
   pollInterval: 15
+  # Beeper: enable | disable | mute, applied every time the pod starts ("" = leave as is)
+  beeper: ""
   # Extra raw lines appended to the [ups] section of ups.conf
   extraConfig: ""
 
@@ -41,25 +43,35 @@ ups:
 # Select each one by vendorId (plus productId/serial if several look alike).
 # A missing or failing one is retried in the background without affecting
 # the primary UPS.
+#
+# driver: hidraw-bridge is for UPSes whose firmware breaks under usbhid-ups
+# (the Tripp Lite SMART1500LCDT stops answering seconds after usbhid-ups
+# opens it). The chart's hidraw-bridge.py reads the UPS through the kernel's
+# own HID driver instead and NUT serves the values with dummy-ups. It needs
+# vendorId and productId, uses the Tripp Lite HID report layout, and can't
+# run instant commands (so no selfTest). See the README for the host-side
+# usbhid quirk it also needs.
 additionalUps: []
 # - name: tripplite
 #   label: "Tripp Lite"
 #   description: "Tripp Lite SMART1500LCDT"
-#   driver: usbhid-ups
+#   driver: hidraw-bridge    # or usbhid-ups for a UPS that works with it
 #   vendorId: "09ae"
-#   productId: ""
+#   productId: "3016"
 #   serial: ""
 #   pollInterval: 15
-#   batteryChargeLow: 30     # % at which it reports "battery low" (alert only)
+#   batteryChargeLow: 20     # % at which it reports "battery low" (alert only)
 #   batteryRuntimeLow: 300
-#   selfTest: false          # include in the monthly self-test
+#   selfTest: false          # include in the monthly self-test (usbhid-ups only)
+#   cyclePort: true          # hidraw-bridge: power-cycle its USB port when it wedges
+#   beeper: ""               # enable | disable | mute (bridge: on every connect; usbhid-ups: at pod start)
 #   extraConfig: ""
 
 # When to shut down. The UPS's built-in low-battery point (often ~10% / 2 min)
 # leaves too little time, so by default the driver ignores it and uses these.
 shutdown:
   # Declare "low battery" (triggering shutdown while on battery) at or below either:
-  batteryChargeLow: 30      # percent
+  batteryChargeLow: 20      # percent
   batteryRuntimeLow: 300    # seconds of estimated runtime remaining
   # Optionally shut down after this many seconds on battery, regardless of
   # charge (0 = disabled). Cancelled if mains power returns first.

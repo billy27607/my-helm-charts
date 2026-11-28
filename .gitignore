@@ -13,3 +13,7 @@ charts/**/charts/
 # Temporary files
 *.tmp
 *.bak
+
+# Python
+__pycache__/
+*.pyc

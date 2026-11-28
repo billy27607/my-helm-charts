@@ -10,7 +10,13 @@ data:
     PRIMARY="{{ .Values.ups.name }}"
     EXTRA_UPS=({{ range .Values.additionalUps }}"{{ .name }}" {{ end }})
     ALL_UPS=("$PRIMARY" "${EXTRA_UPS[@]}")
-    SELFTEST_UPS=({{ if .Values.selfTest.enabled }}"{{ .Values.ups.name }}" {{ end }}{{ range .Values.additionalUps }}{{ if .selfTest }}"{{ .name }}" {{ end }}{{ end }})
+    # Monitor-only UPSes read by hidraw-bridge.py and served by dummy-ups
+    BRIDGE_UPS=({{ range .Values.additionalUps }}{{ if eq (.driver | default "") "hidraw-bridge" }}"{{ .name }}" {{ end }}{{ end }})
+    # dummy-ups can't run instant commands, so bridged UPSes can't self-test
+    SELFTEST_UPS=({{ if .Values.selfTest.enabled }}"{{ .Values.ups.name }}" {{ end }}{{ range .Values.additionalUps }}{{ if and .selfTest (ne (.driver | default "") "hidraw-bridge") }}"{{ .name }}" {{ end }}{{ end }})
+    is_bridge() { local b; for b in "${BRIDGE_UPS[@]}"; do [ "$b" = "$1" ] && return 0; done; return 1; }
+    # The bridge rewrites /run/nut/<name>.dev every ~2s while the UPS answers
+    bridge_fresh() { local f="/run/nut/$1.dev"; [ -f "$f" ] && (( $(date +%s) - $(stat -c %Y "$f") < 30 )); }
     label() {
       case "$1" in
         {{ .Values.ups.name }}) echo {{ .Values.ups.label | default .Values.ups.name | quote }} ;;
@@ -21,6 +27,9 @@ data:
       esac
     }
     driver_running() { pgrep -f -- "-a $1( |$)" >/dev/null; }
+
+  hidraw-bridge.py: |
+    {{- .Files.Get "files/hidraw-bridge.py" | nindent 4 }}
 
   entrypoint.sh: |
     #!/bin/bash
@@ -46,8 +55,30 @@ data:
     {{- end }}
     {{- end }}
 
+    # hidraw bridges: one per bridged UPS, restarted if it dies
+    declare -A bridge_pid
+    start_bridge() {
+      case "$1" in
+    {{- range .Values.additionalUps }}
+    {{- if eq (.driver | default "") "hidraw-bridge" }}
+        {{ .name }})
+          UPS_NAME={{ .name | quote }} UPS_VENDOR={{ required "hidraw-bridge needs vendorId" .vendorId | quote }} \
+          UPS_PRODUCT={{ required "hidraw-bridge needs productId" .productId | quote }} UPS_SERIAL={{ .serial | default "" | quote }} \
+          CHARGE_LOW={{ .batteryChargeLow | default 20 | quote }} RUNTIME_LOW={{ .batteryRuntimeLow | default 300 | quote }} \
+          POLL={{ .pollInterval | default 15 | quote }} OUT=/run/nut/{{ .name }}.dev \
+          CYCLE_PORT={{ if eq (toString .cyclePort) "false" }}false{{ else }}true{{ end }} BEEPER={{ .beeper | default "" | quote }} \
+            python3 -u /scripts/hidraw-bridge.py &
+          ;;
+    {{- end }}
+    {{- end }}
+      esac
+      bridge_pid[$1]=$!
+    }
+    for u in "${BRIDGE_UPS[@]}"; do start_bridge "$u"; done
+
     stop_all() {
       log "Stopping NUT"
+      for p in "${bridge_pid[@]}"; do kill "$p" 2>/dev/null; done
       upsmon -c stop 2>/dev/null || true
       upsd -c stop 2>/dev/null || true
       upsdrvctl -u root stop 2>/dev/null || true
@@ -70,12 +101,22 @@ data:
     done
     # ...monitor-only UPSes are best effort and retried in the background
     declare -A extra_ok
+    (( ${#BRIDGE_UPS[@]} )) && sleep 10   # give bridges time to write their first data
     for u in "${EXTRA_UPS[@]}"; do
-      if start_driver "$u"; then extra_ok[$u]=1; else extra_ok[$u]=0; log "WARNING: driver for $u ($(label "$u")) failed to start; will keep retrying"; fi
+      if is_bridge "$u" && ! bridge_fresh "$u"; then
+        extra_ok[$u]=0; log "WARNING: no data yet from the hidraw bridge for $u ($(label "$u")); will start its driver when there is"
+      elif start_driver "$u"; then extra_ok[$u]=1; else extra_ok[$u]=0; log "WARNING: driver for $u ($(label "$u")) failed to start; will keep retrying"; fi
     done
 
     upsd -u root || { log "upsd failed to start"; exit 1; }
     upsmon -u root || { log "upsmon failed to start"; exit 1; }
+
+    # Beeper settings for usbhid-ups UPSes (bridged ones apply their own on connect)
+    {{- range prepend .Values.additionalUps .Values.ups }}
+    {{- if and .beeper (ne (.driver | default "") "hidraw-bridge") }}
+    ( sleep 5; /scripts/beeper.sh {{ .name }} {{ .beeper }} >/dev/null 2>&1 || log "WARNING: could not set the beeper on {{ .name }} to {{ .beeper }}" ) &
+    {{- end }}
+    {{- end }}
 
     log "NUT running (dryRun={{ .Values.shutdown.dryRun }}); shutdown at <= {{ .Values.shutdown.batteryChargeLow }}% or <= {{ .Values.shutdown.batteryRuntimeLow }}s runtime while $(label "$PRIMARY") is on battery"
     {
@@ -92,9 +133,29 @@ data:
         pgrep -x "$p" >/dev/null || { log "$p is not running - exiting so Kubernetes restarts the pod"; exit 1; }
       done
       driver_running "$PRIMARY" || { log "Driver for $PRIMARY is not running - exiting so Kubernetes restarts the pod"; exit 1; }
+      # Bridged UPSes: keep the bridge alive, and run dummy-ups only while the
+      # bridge's data is fresh, so a dead UPS shows as "lost contact" rather
+      # than its last values
+      for u in "${BRIDGE_UPS[@]}"; do
+        if ! kill -0 "${bridge_pid[$u]:-0}" 2>/dev/null; then
+          log "hidraw bridge for $u exited; restarting it"
+          start_bridge "$u"
+        fi
+        if bridge_fresh "$u"; then
+          if ! driver_running "$u"; then
+            upsdrvctl -u root start "$u" >/dev/null 2>&1 || true
+            if driver_running "$u"; then log "Driver for $u is running (data from hidraw bridge)"; extra_ok[$u]=1; fi
+          fi
+        elif driver_running "$u"; then
+          log "No data from the hidraw bridge for $u ($(label "$u")) for 30s; stopping its driver"
+          upsdrvctl -u root stop "$u" >/dev/null 2>&1 || true
+          extra_ok[$u]=0
+        fi
+      done
       # Retry dead monitor-only drivers about once a minute without restarting the pod
       if (( tick % 6 == 0 )); then
         for u in "${EXTRA_UPS[@]}"; do
+          is_bridge "$u" && continue
           if driver_running "$u"; then
             [ "${extra_ok[$u]}" = 1 ] || log "Driver for $u is running"
             extra_ok[$u]=1
@@ -226,6 +287,35 @@ data:
     # the pod restarts and re-triggers the shutdown, resetting the UPS timer.
     exec sleep infinity
     {{- end }}
+
+  beeper.sh: |
+    #!/bin/bash
+    # Silence or re-enable a UPS's beeper:
+    #   kubectl -n ups exec deploy/<release> -c nut -- /scripts/beeper.sh [ups] mute|disable|enable
+    # mute = silence the current alarm (the next event beeps again)
+    # disable = never beep; enable = normal beeping. ups defaults to the primary.
+    source /scripts/lib.sh
+    if [ $# -eq 1 ]; then ups="$PRIMARY"; action="$1"; else ups="$1"; action="${2:-}"; fi
+    case "$action" in
+      mute|disable|enable) ;;
+      *) echo "usage: $0 [ups] mute|disable|enable   (UPSes: ${ALL_UPS[*]})" >&2; exit 2 ;;
+    esac
+    if is_bridge "$ups"; then
+      # hidraw-bridge.py picks the command up within a second and sends it
+      cmd="/run/nut/$ups.cmd"
+      echo "$action" > "$cmd"
+      for _ in $(seq 1 20); do [ -f "$cmd" ] || break; sleep 0.5; done
+      if [ -f "$cmd" ]; then
+        rm -f "$cmd"
+        echo "The hidraw bridge for $ups didn't take the command - is the UPS connected?" >&2; exit 1
+      fi
+      sleep 5   # bridge rewrites the .dev file, dummy-ups re-reads it
+    else
+      upscmd -u "$NUT_ADMIN_USER" -p "$NUT_ADMIN_PASSWORD" "$ups@localhost" "beeper.$action" || exit 1
+      sleep 3
+    fi
+    echo "$(label "$ups") beeper: $(upsc "$ups@localhost" ups.beeper.status 2>/dev/null || echo unknown)"
+    echo "$(date -Is) [beeper] $(label "$ups"): $action" > /run/nut/stdout
 
   summary.sh: |
     #!/bin/bash

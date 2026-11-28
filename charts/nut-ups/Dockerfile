@@ -7,6 +7,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 # util-linux: nsenter (used to power off the host from inside the pod)
 # curl: push notifications (ntfy)
 # wakeonlan: wake LAN machines when mains power returns
+# python3-minimal: hidraw-bridge.py, for UPSes that NUT's usbhid-ups can't drive
 RUN apt-get update && apt-get install -y --no-install-recommends \
     nut-server \
     nut-client \
@@ -15,6 +16,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     procps \
     curl \
     wakeonlan \
+    python3-minimal \
     ca-certificates \
     && rm -rf /var/lib/apt/lists/* \
     && mkdir -p /run/nut /etc/nut \
