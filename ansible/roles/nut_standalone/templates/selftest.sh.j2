@@ -1,0 +1,28 @@
+#!/bin/bash
+# {{ ansible_managed }}
+# Quick battery self-test, run monthly by nut-selftest.timer
+source /etc/nut/admin.env
+UPS={{ nut_ups_name | quote }}@localhost; L={{ nut_ups_label | quote }}
+S={{ nut_script_dir }}/summary.sh; P={{ nut_script_dir }}/push.sh
+log() { echo "$*"; logger -t nut-selftest "$*"; }
+status=$(upsc "$UPS" ups.status 2>/dev/null)
+case "$status" in
+  *OB*|"") log "$L: skipping, status '$status'"; exit 0 ;;
+esac
+log "$L: starting quick battery test ($($S))"
+if ! upscmd -u "$NUT_ADMIN_USER" -p "$NUT_ADMIN_PASSWORD" "$UPS" test.battery.start.quick; then
+  $P "$L - Self-test could not start" "$($S)" 4; exit 1
+fi
+result=""
+for i in $(seq 1 20); do
+  sleep 15
+  result=$(upsc "$UPS" ups.test.result 2>/dev/null)
+  case "$result" in *[Pp]rogress*|"No test initiated") ;; *) break ;; esac
+done
+status=$(upsc "$UPS" ups.status 2>/dev/null)
+log "$L: result: $result (status $status)"
+if [[ "$result" == *[Pp]assed* && "$status" != *RB* ]]; then
+  $P "$L - Battery self-test passed" "$result. $($S)" 2
+else
+  $P "$L - Battery self-test FAILED" "$result. $($S). The battery may need replacing." 5; exit 1
+fi

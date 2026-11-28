@@ -1,0 +1,119 @@
+- name: Read upsd passwords and Pushover credentials from the nut-ups chart Secret
+  ansible.builtin.set_fact:
+    nut_secret: >-
+      {{ lookup('ansible.builtin.pipe',
+           'kubectl --context ' ~ (nut_secret_kube_context | quote) ~
+           ' -n ' ~ (nut_secret_namespace | quote) ~
+           ' get secret ' ~ (nut_secret_name | quote) ~
+           ' -o json | jq -c ".data | map_values(@base64d)"') | from_json }}
+  delegate_to: localhost
+  become: false
+  no_log: true
+
+- name: Check the Secret has every key this role needs
+  ansible.builtin.assert:
+    that: >-
+      (['admin-password', 'upsmon-password', 'monitor-password']
+       + (['pushover-user', 'pushover-token'] if nut_notifications_enabled else []))
+      | difference(nut_secret | dict2items | selectattr('value') | map(attribute='key'))
+      | length == 0
+    fail_msg: "Secret {{ nut_secret_namespace }}/{{ nut_secret_name }} is missing a password or Pushover key"
+    quiet: true
+
+- name: Install NUT
+  ansible.builtin.apt:
+    name: [nut, nut-server, nut-client, curl]
+    state: present
+    cache_valid_time: 86400
+
+- name: Create the script directory
+  ansible.builtin.file:
+    path: "{{ nut_script_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install scripts
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "{{ nut_script_dir }}/{{ item }}"
+    owner: root
+    group: root
+    mode: "0755"
+  loop: [notify.sh, push.sh, summary.sh, shutdown.sh, selftest.sh]
+
+- name: Write NUT config
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/nut/{{ item }}"
+    owner: root
+    group: nut
+    mode: "0640"
+  loop: [nut.conf, ups.conf, upsd.conf]
+  notify: Restart NUT
+
+- name: Write NUT config that holds secrets
+  ansible.builtin.template:
+    src: "{{ item.name }}.j2"
+    dest: "/etc/nut/{{ item.name }}"
+    owner: root
+    group: "{{ item.group }}"
+    mode: "{{ item.mode }}"
+  loop:
+    - {name: upsd.users, group: nut, mode: "0640"}
+    - {name: upsmon.conf, group: nut, mode: "0640"}
+    - {name: notify.env, group: nut, mode: "0640"}    # read by notify.sh, which runs as nut
+    - {name: admin.env, group: root, mode: "0600"}    # read by the root-only self-test
+  loop_control:
+    label: "{{ item.name }}"
+  diff: false
+  no_log: true
+  notify: Restart NUT
+
+- name: Install the self-test service and timer
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop: [nut-selftest.service, nut-selftest.timer]
+  register: nut_selftest_units
+
+- name: Enable or disable the self-test timer
+  ansible.builtin.systemd_service:
+    name: nut-selftest.timer
+    enabled: "{{ nut_selftest_enabled }}"
+    state: "{{ 'started' if nut_selftest_enabled else 'stopped' }}"
+    daemon_reload: "{{ nut_selftest_units is changed }}"
+  # On a first --check run the unit file doesn't exist yet
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: Enable NUT services
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    enabled: true
+    state: started
+  loop: [nut-server, nut-monitor]
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: Apply config changes now so the beeper check sees the new driver
+  ansible.builtin.meta: flush_handlers
+
+- name: Read the beeper status
+  ansible.builtin.command: upsc {{ nut_ups_name }}@localhost ups.beeper.status
+  register: nut_beeper
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  when: nut_ups_beeper | length > 0
+
+- name: Set the beeper to {{ nut_ups_beeper }}
+  ansible.builtin.command: >-
+    upscmd -u {{ nut_admin_user }} -p {{ nut_secret['admin-password'] | quote }}
+    {{ nut_ups_name }}@localhost beeper.{{ nut_ups_beeper }}
+  no_log: true
+  when:
+    - nut_ups_beeper | length > 0
+    - nut_beeper.stdout | default('') != (nut_ups_beeper ~ 'd')

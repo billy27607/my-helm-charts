@@ -1,0 +1,26 @@
+# {{ ansible_managed }}
+maxretry = 3
+retrydelay = 5
+
+[{{ nut_ups_name }}]
+    driver = {{ nut_ups_driver }}
+    port = {{ nut_ups_port }}
+{% if nut_ups_description %}
+    desc = "{{ nut_ups_description }}"
+{% endif %}
+{% if nut_ups_vendorid %}
+    vendorid = {{ nut_ups_vendorid }}
+{% endif %}
+{% if nut_ups_productid %}
+    productid = {{ nut_ups_productid }}
+{% endif %}
+    pollinterval = {{ nut_ups_pollinterval }}
+    offdelay = {{ nut_off_delay }}
+    ondelay = {{ nut_on_delay }}
+    # Ignore the UPS's own low-battery flag; declare LB from these thresholds
+    ignorelb
+    override.battery.charge.low = {{ nut_battery_charge_low }}
+    override.battery.runtime.low = {{ nut_battery_runtime_low }}
+{% for line in nut_ups_extra_config.splitlines() %}
+    {{ line }}
+{% endfor %}

@@ -1,0 +1,9 @@
+# NUT server + primary upsmon for hosts too small for k3s.
+#   cd ansible
+#   ansible-playbook nut-standalone.yml --check --diff     # preview
+#   ansible-playbook nut-standalone.yml                    # apply
+#   ansible-playbook nut-standalone.yml -l <host>          # one host
+- name: NUT standalone server
+  hosts: nut_standalone
+  roles:
+    - nut_standalone

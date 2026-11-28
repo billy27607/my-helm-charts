@@ -1,0 +1,16 @@
+# Raspberry Pi 2 Model B (192.168.100.17, Raspbian 13 trixie)
+nut_ups_name: belkin550
+nut_ups_label: "Belkin"
+nut_ups_description: "Belkin F6C550-AVR"
+nut_ups_vendorid: "050D"
+nut_ups_productid: "0551"
+nut_ups_beeper: disable
+
+# battery.runtime reads 120 at full charge and ~9% load. NUT treats that as
+# seconds, but it is probably minutes (battery.voltage is also off by 10x, a
+# known Belkin HID scaling quirk). With a seconds-based runtime threshold the
+# Pi would shut down the moment power fails, so use the charge threshold only.
+# UNVERIFIED: if the runtime really is ~2 min, 20% charge may come too late.
+# Confirm with a short unplug test (watch battery.charge/runtime fall).
+nut_battery_runtime_low: 0
+nut_runtime_in_minutes: true

@@ -1,0 +1,19 @@
+# {{ ansible_managed }}
+MONITOR {{ nut_ups_name }}@localhost 1 upsmon {{ nut_secret['upsmon-password'] }} primary
+MINSUPPLIES 1
+SHUTDOWNCMD "{{ nut_script_dir }}/shutdown.sh"
+NOTIFYCMD {{ nut_script_dir }}/notify.sh
+POLLFREQ 5
+POLLFREQALERT 5
+HOSTSYNC {{ nut_host_sync }}
+DEADTIME 15
+FINALDELAY 5
+{% if nut_kill_power and not nut_dry_run %}
+# Present at shutdown => Debian's nutshutdown hook tells the UPS to cut power
+POWERDOWNFLAG /etc/killpower
+{% endif %}
+RBWARNTIME {{ nut_replace_battery_repeat }}
+NOCOMMWARNTIME {{ nut_lost_contact_repeat }}
+{% for ev in ['ONLINE', 'ONBATT', 'LOWBATT', 'FSD', 'COMMOK', 'COMMBAD', 'SHUTDOWN', 'REPLBATT', 'NOCOMM'] %}
+NOTIFYFLAG {{ ev }} SYSLOG+EXEC
+{% endfor %}

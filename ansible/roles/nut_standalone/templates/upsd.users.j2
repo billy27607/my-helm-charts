@@ -1,0 +1,14 @@
+# {{ ansible_managed }}
+# Passwords come from the {{ nut_secret_namespace }}/{{ nut_secret_name }} Secret on {{ nut_secret_kube_context }}
+[{{ nut_admin_user }}]
+  password = {{ nut_secret['admin-password'] }}
+  actions = SET FSD
+  instcmds = ALL
+
+[upsmon]
+  password = {{ nut_secret['upsmon-password'] }}
+  upsmon primary
+
+[{{ nut_monitor_user }}]
+  password = {{ nut_secret['monitor-password'] }}
+  upsmon secondary

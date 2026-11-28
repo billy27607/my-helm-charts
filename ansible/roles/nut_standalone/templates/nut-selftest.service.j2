@@ -1,0 +1,8 @@
+# {{ ansible_managed }}
+[Unit]
+Description=NUT quick battery self-test for {{ nut_ups_name }}
+After=nut-server.service
+
+[Service]
+Type=oneshot
+ExecStart={{ nut_script_dir }}/selftest.sh

@@ -1,0 +1,7 @@
+# Hosts that run NUT directly (no k3s) for a USB-attached UPS.
+# Per-host UPS settings live in host_vars/<host>.yml.
+all:
+  children:
+    nut_standalone:
+      hosts:
+        bakerrd-sdr:      # Raspberry Pi 2, Belkin F6C550-AVR

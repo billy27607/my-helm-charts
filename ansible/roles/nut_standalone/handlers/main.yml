@@ -1,0 +1,9 @@
+# nut-driver-enumerator turns each ups.conf section into a nut-driver@<name>
+# unit, so run it first (it also removes units for renamed UPSes).
+- name: Restart NUT
+  ansible.builtin.shell: |
+    set -e
+    systemctl restart nut-driver-enumerator
+    systemctl restart nut-driver@{{ nut_ups_name }}
+    systemctl restart nut-server nut-monitor
+  changed_when: true

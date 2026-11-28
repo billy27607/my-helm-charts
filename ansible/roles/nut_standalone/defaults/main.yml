@@ -1,0 +1,54 @@
+# UPS (ups.conf). Clients monitor <nut_ups_name>@<host-ip>.
+nut_ups_name: ups
+nut_ups_label: "{{ nut_ups_name }}"     # shown in notification titles
+nut_ups_description: ""
+nut_ups_driver: usbhid-ups
+nut_ups_port: auto
+nut_ups_vendorid: ""
+nut_ups_productid: ""
+nut_ups_pollinterval: 15
+nut_ups_beeper: ""                      # enable | disable | mute, enforced each run ("" = leave alone)
+nut_ups_extra_config: ""                # raw lines appended to the UPS section
+
+# Low battery is declared from these thresholds, not the UPS's own LB flag.
+nut_battery_charge_low: 20              # percent
+nut_battery_runtime_low: 300            # seconds; 0 = charge threshold only
+nut_host_sync: 15                       # seconds to wait for LAN clients before shutting down
+
+# After shutting down, tell the UPS to cut its outlets after nut_off_delay
+# seconds and turn them back on nut_on_delay seconds after mains returns
+# (done by Debian's systemd-shutdown hook, /usr/lib/systemd/system-shutdown/nutshutdown).
+nut_kill_power: true
+nut_off_delay: 20
+nut_on_delay: 30                        # must be greater than nut_off_delay
+nut_shutdown_command: "/sbin/shutdown -h +0"
+nut_dry_run: false                      # true = log and notify, but don't shut down
+
+nut_listen: ["0.0.0.0", "::1"]
+nut_port: 3493
+
+# upsd accounts. Passwords (and the Pushover credentials) are read at run time
+# from the nut-ups chart's Secret, so every NUT server shares the same accounts.
+nut_admin_user: admin
+nut_monitor_user: monuser
+nut_secret_kube_context: bsmart
+nut_secret_namespace: ups
+nut_secret_name: nut-ups
+
+# Pushover notifications
+nut_notifications_enabled: true
+nut_notify_title: "UPS {{ inventory_hostname }}"
+nut_pushover_retry: 60
+nut_pushover_expire: 1800
+nut_replace_battery_repeat: 86400
+nut_lost_contact_repeat: 3600
+
+# Monthly quick battery self-test (systemd OnCalendar, host time zone)
+nut_selftest_enabled: true
+nut_selftest_schedule: "*-*-01 11:00:00"
+
+nut_script_dir: /usr/local/lib/nut-standalone
+
+# Some UPSes (e.g. Belkin) report battery.runtime in minutes instead of seconds;
+# this only fixes the runtime shown in notifications.
+nut_runtime_in_minutes: false

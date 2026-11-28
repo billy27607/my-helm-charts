@@ -1,0 +1,14 @@
+#!/bin/bash
+# {{ ansible_managed }}
+# upsmon SHUTDOWNCMD (runs as root) after LAN clients had {{ nut_host_sync }}s to disconnect
+log() { logger -t nut-shutdown "$*"; }
+log "Shutdown triggered: $({{ nut_script_dir }}/summary.sh)"
+{% if nut_dry_run %}
+log "DRY RUN: would run '{{ nut_shutdown_command }}'{{ ' and cut UPS power after ' ~ nut_off_delay ~ 's' if nut_kill_power else '' }}"
+{{ nut_script_dir }}/push.sh {{ nut_ups_label | quote }}" - DRY RUN: would power off $(hostname)" "$({{ nut_script_dir }}/summary.sh)" 4 2>&1 | logger -t nut-push
+log "DRY RUN: done. Run 'systemctl restart nut-driver@{{ nut_ups_name }} nut-monitor' to clear FSD"
+{% else %}
+{{ nut_script_dir }}/push.sh {{ nut_ups_label | quote }}" - Powering off $(hostname)" "{{ 'UPS outlets turn off ' ~ nut_off_delay ~ 's after shutdown and back on when power returns. ' if nut_kill_power else '' }}$({{ nut_script_dir }}/summary.sh)" 4 2>&1 | logger -t nut-push
+log "Running: {{ nut_shutdown_command }}"
+{{ nut_shutdown_command }}
+{% endif %}

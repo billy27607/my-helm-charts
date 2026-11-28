@@ -1,0 +1,18 @@
+#!/bin/bash
+# {{ ansible_managed }}
+# upsmon NOTIFYCMD (runs as the nut user): log and send a push notification
+name="${UPSNAME%%@*}"; [ -n "$name" ] || name={{ nut_ups_name | quote }}
+logger -t nut-notify "${NOTIFYTYPE:-EVENT}: $*"
+case "${NOTIFYTYPE:-}" in
+  ONBATT)   title="Power outage - on battery";      prio=4 ;;
+  ONLINE)   title="Power restored";                 prio=3 ;;
+  LOWBATT)  title="Battery low - shutting down";    prio=5 ;;
+  FSD)      title="Forced shutdown of equipment";   prio=4 ;;
+  SHUTDOWN) title="Shutting down equipment";        prio=4 ;;
+  REPLBATT) title="Replace battery";                prio=4 ;;
+  COMMBAD|NOCOMM) title="Lost contact with UPS";    prio=4 ;;
+  COMMOK)   title="Contact with UPS restored";      prio=2 ;;
+  *)        title="${NOTIFYTYPE:-Event}";           prio=3 ;;
+esac
+setsid {{ nut_script_dir }}/push.sh {{ nut_ups_label | quote }}" - $title" "$* - $({{ nut_script_dir }}/summary.sh)" "$prio" \
+  </dev/null 2>&1 | logger -t nut-push &

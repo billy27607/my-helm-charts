@@ -1,0 +1,12 @@
+#!/bin/bash
+# {{ ansible_managed }}
+# One-line UPS summary for notifications
+UPS={{ nut_ups_name | quote }}@localhost
+v() { upsc "$UPS" "$1" 2>/dev/null || echo "?"; }
+rt=$(v battery.runtime | tr -cd 0-9)
+{% if nut_runtime_in_minutes %}
+mins=${rt:-0}   # this UPS reports battery.runtime in minutes
+{% else %}
+mins=$(( ${rt:-0} / 60 ))
+{% endif %}
+echo "status $(v ups.status), battery $(v battery.charge)%, runtime $mins min, load $(v ups.load)%"

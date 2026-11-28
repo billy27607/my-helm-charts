@@ -1,0 +1,24 @@
+#!/bin/bash
+# {{ ansible_managed }}
+# usage: push.sh <title> <message> [priority 1-5]
+# Priority 1-5 maps to Pushover -2..2 (5 = emergency, repeats until acknowledged)
+{% if not nut_notifications_enabled %}
+exit 0
+{% else %}
+source /etc/nut/notify.env
+title={{ nut_notify_title | quote }}": $1"; msg="$2"; prio="${3:-3}"
+if [ -z "${PUSHOVER_USER:-}" ] || [ -z "${PUSHOVER_TOKEN:-}" ]; then
+  echo "Pushover user key/API token not set; not sending: $1"; exit 1
+fi
+po=$(( prio - 3 ))
+args=(--form-string "token=$PUSHOVER_TOKEN" --form-string "user=$PUSHOVER_USER"
+      --form-string "title=$title" --form-string "message=$msg" --form-string "priority=$po")
+[ "$po" -ge 2 ] && args+=(--form-string "retry={{ nut_pushover_retry }}" --form-string "expire={{ nut_pushover_expire }}")
+# Retry: during an outage the internet link may take a moment to settle
+for attempt in 1 2 3 4 5; do
+  curl -fsS --max-time 10 -o /dev/null "${args[@]}" https://api.pushover.net/1/messages.json && exit 0
+  sleep $(( attempt * 5 ))
+done
+echo "failed to send: $1"
+exit 1
+{% endif %}

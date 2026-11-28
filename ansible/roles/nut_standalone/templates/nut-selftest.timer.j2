@@ -1,0 +1,10 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Monthly NUT battery self-test
+
+[Timer]
+OnCalendar={{ nut_selftest_schedule }}
+Persistent=false
+
+[Install]
+WantedBy=timers.target
