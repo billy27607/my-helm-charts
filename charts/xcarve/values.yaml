@@ -72,9 +72,9 @@ cncjs:
 
 # MJPG-Streamer - Webcam streaming
 mjpgStreamer:
-  # Disabled 2026-12-04: the Logitech 046d:0809 failed on the USB hub (and
-  # reset the Arduino with it). Re-enable after replacing it, updating device.
-  enabled: false
+  # The Logitech 046d:0809 failed on a USB hub (and reset the Arduino with it).
+  # Plugged directly into the host it works: keep it off the hub.
+  enabled: true
   image:
     repository: docker.io/badsmoke/mjpg-streamer
     tag: latest
@@ -91,6 +91,22 @@ mjpgStreamer:
   # Camera settings
   resolution: "640x480"
   fps: 30
+
+  # Flip the image in software (the Webcam Pro 9000 has no flip controls).
+  # Both on = rotated 180°, matching how the camera is mounted on the X-Carve.
+  # When either is on, an ffmpeg sidecar flips the frames and mjpg-streamer
+  # serves them at the same URLs; with both off the camera is streamed as-is.
+  flip:
+    horizontal: true
+    vertical: true
+    # JPEG quality of the re-encoded frames: 2 (best) to 31 (worst)
+    quality: 4
+
+  # ffmpeg image for the flip sidecar (needs sh and ffmpeg)
+  ffmpegImage:
+    repository: docker.io/linuxserver/ffmpeg
+    tag: latest
+    pullPolicy: IfNotPresent
 
   service:
     type: LoadBalancer
