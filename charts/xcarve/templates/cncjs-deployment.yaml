@@ -3,6 +3,7 @@
 {{- $pendant := .Values.cncjs.pendant }}
 {{- $pendantUrl := $pendant.url | default (printf "https://github.com/Billiam/cncjs-pendant-streamdeck/releases/download/%s/cncjs-pendant-streamdeck.zip" $pendant.version) }}
 {{- $connection := merge (dict) $pendant.connection (dict "port" .Values.cncjs.device) }}
+{{- $pendantConfig := include "xcarve.pendantConfig" . }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -22,7 +23,7 @@ spec:
         {{- include "xcarve.cncjs.selectorLabels" . | nindent 8 }}
       annotations:
         # Roll the pod when the pendant source or config changes
-        checksum/pendant: {{ list $pendant $pendantUrl $connection | toJson | sha256sum | trunc 16 }}
+        checksum/pendant: {{ list $pendant $pendantUrl $connection $pendantConfig | toJson | sha256sum | trunc 16 }}
     spec:
       {{- if or $pendant.enabled .Values.cncjs.watchDirectory }}
       initContainers:
@@ -77,7 +78,7 @@ spec:
           volumeMounts:
             - name: pendant
               mountPath: /pendant
-            {{- if $pendant.config }}
+            {{- if $pendantConfig }}
             - name: pendant-config
               mountPath: /pendant-config
               readOnly: true
@@ -140,7 +141,7 @@ spec:
         {{- if $pendant.enabled }}
         - name: pendant
           emptyDir: {}
-        {{- if $pendant.config }}
+        {{- if $pendantConfig }}
         - name: pendant-config
           configMap:
             name: {{ include "xcarve.fullname" . }}-pendant

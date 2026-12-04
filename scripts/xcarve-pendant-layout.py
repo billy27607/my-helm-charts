@@ -1,0 +1,385 @@
+#!/usr/bin/env python3
+"""Build the X-Carve pendant layout (cncjs-pendant-streamdeck config.json).
+
+A 7x5 grid for a landscape tablet. The file browser, numpad, alarm, G-code
+preview and sort/detail screens (and their buttons) are taken from the
+pendant release's config.example.json; the jog and job screens are defined
+here.
+
+Usage:
+  scripts/xcarve-pendant-layout.py path/to/config.example.json \
+      > charts/xcarve/files/pendant-config.json
+
+The probe / safe-Z / go-to-zero buttons run CNCjs macros by name; see
+MACROS below (installed into CNCjs separately).
+"""
+import json
+import sys
+
+COLUMNS, ROWS = 7, 5
+
+# Palette indexes (ui.palette below)
+DARK, GREY, RED, ORANGE, GREEN, BLUE, PINK, TEAL, NAVY = range(9)
+WHITE = "#ffffff"
+
+PLATE_MM = 19.15  # Z touch plate thickness (0.754 in)
+# Machine Z (G53, mm) to retract to before XY moves: just below the Z
+# homing switch. X-Carve homes Z to the top, so machine Z is negative below.
+SAFE_Z_MACHINE_MM = -5
+
+# CNCjs macros run by the pendant (by name). Each forces mm for its own moves
+# and restores the units/distance mode it found.
+MACROS = {
+    "Pendant: Probe Z": f"""; Probe Z with the touch plate ({PLATE_MM} mm thick).
+; Put the plate under the bit and the clip on the bit first.
+%UNITS=modal.units
+%DIST=modal.distance
+G21 G91
+G38.2 Z-50 F150
+G0 Z2
+G38.2 Z-5 F25
+G10 L20 P0 Z{PLATE_MM}
+G0 Z5
+[UNITS] [DIST]
+""",
+    "Pendant: Safe Z": f"""; Raise Z to just below the top
+%UNITS=modal.units
+G21
+G53 G0 Z{SAFE_Z_MACHINE_MM}
+[UNITS]
+""",
+    "Pendant: Go to XY zero": f"""; Raise Z, then rapid to work X0 Y0
+%UNITS=modal.units
+%DIST=modal.distance
+G21
+G53 G0 Z{SAFE_Z_MACHINE_MM}
+G90 G0 X0 Y0
+[UNITS] [DIST]
+""",
+}
+
+# Stock scenes kept as-is (and every button they use)
+KEEP_SCENES = ["alarm", "numpad", "currentGcode", "fileDetails", "sort"]
+# Stock buttons used by the built-in file list (not in any scene)
+KEEP_BUTTONS = ["fileListFile", "fileListFolder", "fileListPreviousFolder",
+                "fileListDownArrow", "fileListUpArrow", "sortScene"]
+
+
+def act(action, *args, event=None):
+    a = {"action": action}
+    if args:
+        a["arguments"] = list(args)
+    if event:
+        a["event"] = event
+    return a
+
+
+def btn(bg, text=None, icon=None, actions=None, **kw):
+    # Palette index 0 renders as no background, so give white tiles a colour
+    b = {"bgColor": WHITE if bg == DARK else bg}
+    if text is not None:
+        b["text"] = text
+    if icon:
+        b["icon"] = icon
+    if actions:
+        b["actions"] = actions
+    b.update(kw)
+    return b
+
+
+def jog_buttons():
+    b = {}
+    dirs = {"X": ("chevron_left_circle", "chevron_right_circle"),
+            "Y": ("chevron_down_circle", "chevron_up_circle"),
+            "Z": ("push_down", "push_up")}
+    for axis, (minus_icon, plus_icon) in dirs.items():
+        for sign, icon in (("-", minus_icon), ("+", plus_icon)):
+            name = f"{axis}{'Plus' if sign == '+' else 'Minus'}"
+            common = dict(text=f"{axis}{sign}", textAlignment="top left", textSize=1.3,
+                          disabled="!cnc.idle && cnc.runState !== 'Jog'")
+            b[f"xc_jog{name}"] = btn(
+                BLUE, icon=f"system-uicons/{icon}.png",
+                actions=[act("jog", sign, axis.lower())], **common)
+            b[f"xc_smooth{name}"] = btn(
+                TEAL, icon=f"system-uicons/{icon}.png",
+                actions=[{**act("startSmoothJog", sign, axis.lower()), "modal": True},
+                         act("stopSmoothJog", sign, axis.lower(), event="up")],
+                **common)
+    return b
+
+
+def buttons():
+    gcode_idle = "!cnc.idle"
+    b = {
+        # --- header (both main screens) -------------------------------------
+        "xc_state": btn(NAVY, "{{ cnc.runState }}", textSize=1.5),
+        "xc_unitsMm": btn(GREY, "UNITS\nmm\n\ntap = inch", textSize=1.1,
+                          actions=[act("gcode", "G20")], disabled=gcode_idle,
+                          **{"if": "cnc.modal.units !== 'G20'"}),
+        "xc_unitsIn": btn(ORANGE, "UNITS\nINCH\n\ntap = mm", textSize=1.1,
+                          actions=[act("gcode", "G21")], disabled=gcode_idle,
+                          **{"if": "cnc.modal.units === 'G20'"}),
+        "xc_spindleOff": btn(DARK, "ROUTER\nOFF\n\nhold = on", textSize=1.1,
+                             actions=[act("gcode", "M3 S30000", event="hold")],
+                             disabled="!cnc.idle",
+                             **{"if": "cnc.modal.spindle !== 'M3' && cnc.modal.spindle !== 'M4'"}),
+        "xc_spindleOn": btn(RED, "ROUTER\nON\n\ntap = off", textSize=1.1,
+                            actions=[act("gcode", "M5")], disabled="cnc.running",
+                            **{"if": "cnc.modal.spindle === 'M3' || cnc.modal.spindle === 'M4'"}),
+        "xc_toMove": btn(BLUE, "MOVE\nZERO\nPROBE\n▶", textSize=1.2, actions=[act("swapScene", "move", event="up")]),
+        "xc_toDash": btn(GREEN, "◀\nFILES\n& RUN", textSize=1.2, actions=[act("swapScene", "home", event="up")]),
+
+        # --- jog settings ---------------------------------------------------
+        "xc_step": btn(TEAL, "Step\n{{ cnc.jogDistance }} {{ cnc.distanceUnit }}", textSize=1.3),
+        "xc_stepDown": btn(TEAL, icon="system-uicons/minus.png", actions=[act("jogDistance", "-")]),
+        "xc_stepUp": btn(TEAL, icon="system-uicons/plus.png", actions=[act("jogDistance", "+")]),
+        "xc_speed": btn(TEAL, "Speed\n{{ cnc.jogSpeed }}\n{{ cnc.distanceUnit }}/min", textSize=1.2),
+        "xc_speedDown": btn(TEAL, icon="system-uicons/minus.png", actions=[act("jogSpeed", "-")]),
+        "xc_speedUp": btn(TEAL, icon="system-uicons/plus.png", actions=[act("jogSpeed", "+")]),
+        "xc_modeStep": btn(GREY, "MODE\nSTEP\n\ntap = hold\nto move", textSize=1.0,
+                           actions=[act("swapScene", "moveSmooth", event="up")]),
+        "xc_modeSmooth": btn(ORANGE, "MODE\nHOLD TO\nMOVE\n\ntap = step", textSize=1.0,
+                             actions=[act("swapScene", "move", event="up")]),
+
+        # --- axis rows (like the CNCjs Axes widget) --------------------------
+        **{f"xc_axis{a}": btn(NAVY,
+                              f"{a}  {{{{ ui.userFlags.showMachinePos ? cnc.mpos.{a.lower()} : cnc.wpos.{a.lower()} }}}}\n"
+                              f"   {{{{ ui.userFlags.showMachinePos ? 'work ' + cnc.wpos.{a.lower()} : 'machine ' + cnc.mpos.{a.lower()} }}}}",
+                              columns=2, textAlignment="left", textSize=1.6,
+                              actions=[act("toggleUserFlag", "showMachinePos")])
+           for a in "XYZ"},
+        **{f"xc_goto{a}0": btn(NAVY, f"GO {a}0\n\nhold", textSize=1.2,
+                               actions=[act("gcode", f"G90 G0 {a}0", event="hold")], disabled="!cnc.idle")
+           for a in "XY"},
+        "xc_moveInfo": btn(WHITE, "{{ cnc.modal.wcs }} · {{ cnc.distanceUnit }}\n"
+                                  "showing {{ ui.userFlags.showMachinePos ? 'MACHINE' : 'WORK' }}\n"
+                                  "(tap a position to switch)", columns=2, textAlignment="left", textSize=1.1),
+
+        # --- zero / probe / home --------------------------------------------
+        "xc_zeroX": btn(PINK, "ZERO X", textSize=1.3,
+                        actions=[act("gcode", "G10 L20 P0 X0")], disabled=gcode_idle),
+        "xc_zeroY": btn(PINK, "ZERO Y", textSize=1.3,
+                        actions=[act("gcode", "G10 L20 P0 Y0")], disabled=gcode_idle),
+        "xc_zeroZ": btn(PINK, "ZERO Z", textSize=1.3,
+                        actions=[act("gcode", "G10 L20 P0 Z0")], disabled=gcode_idle),
+        "xc_probeZ": btn(GREEN, "PROBE Z\n\nhold", textSize=1.3,
+                         actions=[act("macro", None, "Pendant: Probe Z", event="hold")], disabled=gcode_idle),
+        "xc_home": btn(BLUE, "HOME\n\nhold", textSize=1.3,
+                       actions=[act("homing", event="hold")], disabled="cnc.running"),
+        "xc_safeZ": btn(NAVY, "SAFE Z\n(to top)\n\nhold", textSize=1.2,
+                        actions=[act("macro", None, "Pendant: Safe Z", event="hold")], disabled=gcode_idle),
+        "xc_gotoXY0": btn(NAVY, "GO TO\nX0 Y0\n(Z up)\nhold", textSize=1.1,
+                          actions=[act("macro", None, "Pendant: Go to XY zero", event="hold")], disabled=gcode_idle),
+        "xc_setX": btn(DARK, "SET X\nto…", textSize=1.3,
+                       actions=[act("enterWcs", "x", event="up")], disabled=gcode_idle),
+        "xc_setY": btn(DARK, "SET Y\nto…", textSize=1.3,
+                       actions=[act("enterWcs", "y", event="up")], disabled=gcode_idle),
+        "xc_setZ": btn(DARK, "SET Z\nto…", textSize=1.3,
+                       actions=[act("enterWcs", "z", event="up")], disabled=gcode_idle),
+        "xc_reset": btn(GREY, "RESET", textSize=1.3,
+                        actions=[act("reset")]),
+        "xc_fullscreen": btn(DARK, "FULL\nSCREEN", textSize=1.1, actions=[act("fullscreen")], **{"if": "ui.web"}),
+
+        # --- job ------------------------------------------------------------
+        "xc_preview": {"type": "gcodePreview", "columns": 2, "rows": 2,
+                       "text": "{{ gcode.name }}", "textAlignment": "bottom left",
+                       "actions": [act("navigate", "currentGcode", event="up")],
+                       "if": "gcode.name"},
+        "xc_noFile": btn(NAVY, "G-code preview", columns=2, rows=2, textSize=0.9, **{"if": "!gcode.name"}),
+        "xc_load": btn(ORANGE, "LOAD\nFILE\n\nhold =\nrefresh", textSize=1.1,
+                       actions=[act("navigate", "gcodeList", event="up"),
+                                act("refreshWatchFolder", event="hold")]),
+        "xc_time": btn(NAVY, "Elapsed  {{ cnc.elapsedTimeText }}\nLeft     {{ cnc.remainingTimeText }}",
+                       columns=2, textAlignment="left", textSize=1.2,
+                       **{"if": "!cnc.idle || cnc.elapsedTime"}),
+        "xc_timeIdle": btn(NAVY, "{{ gcode.name ? 'Ready' : '' }}", columns=2, **{"if": "cnc.idle && !cnc.elapsedTime"}),
+        "xc_feed": btn(TEAL, "Feed\n{{ cnc.overrides.feed }}%\n(±{{ ui.feedrateInterval }})", textSize=1.2,
+                       actions=[act("toggleFeedrateInterval")], disabled="!cnc.connected"),
+        "xc_feedDown": btn(TEAL, icon="system-uicons/minus.png", actions=[act("decreaseFeedrate")],
+                           disabled="!cnc.connected"),
+        "xc_feedUp": btn(TEAL, icon="system-uicons/plus.png", actions=[act("increaseFeedrate")],
+                         disabled="!cnc.connected"),
+        "xc_feedReset": btn(TEAL, "Feed\n100%", actions=[act("resetFeedrate")], disabled="!cnc.connected"),
+        **{f"xc_rapid{p}": btn(GREY, f"Rapids\n{{{{ cnc.overrides.rapid === {p} ? '● ' : '' }}}}{p}%", textSize=1.2,
+                                actions=[act("setRapids", str(p))], disabled="!cnc.connected")
+           for p in (25, 50, 100)},
+
+        # --- dashboard tiles -------------------------------------------------
+        "xc_conn": btn(DARK, "CONTROLLER\nconnected\nGrbl · ttyACM0", textSize=1.0,
+                       **{"if": "cnc.connected"}),
+        "xc_connecting": btn(ORANGE, "CONTROLLER\nconnecting…", textSize=1.0, **{"if": "cnc.connecting"}),
+        "xc_disconnected": btn(RED, "CONTROLLER\nDISCONNECTED\n\ntap = connect", textSize=1.0,
+                               actions=[act("connect")], **{"if": "!cnc.connected && !cnc.connecting"}),
+        "xc_fileInfo3": btn(WHITE, "{{ gcode.name }}\n"
+                                   "W {{ gcode.displayDimensions.width }}  D {{ gcode.displayDimensions.depth }}"
+                                   "  H {{ gcode.displayDimensions.height }}",
+                            columns=3, textAlignment="left", textSize=1.1,
+                            actions=[act("navigate", "currentGcode", event="up")], **{"if": "gcode.name"}),
+        "xc_fileNone3": btn(WHITE, "No file loaded\nLoad one here or from CNCjs", columns=3,
+                            textAlignment="left", textSize=1.1, **{"if": "!gcode.name"}),
+        "xc_runMessage": btn(ORANGE, "{{ cnc.feedPauseText || cnc.pauseText }}", columns=3, textSize=1.1,
+                             **{"if": "cnc.paused && (cnc.feedPauseText || cnc.pauseText)"}),
+        "xc_runIdle": btn(NAVY, "{{ cnc.running ? 'Running' : (gcode.name ? 'Ready to run' : '') }}",
+                          columns=3, textSize=1.1, **{"if": "!(cnc.paused && (cnc.feedPauseText || cnc.pauseText))"}),
+        "xc_alarmTile": btn(RED, "ALARM\n{{ cnc.alarmText }}\n\nhold = unlock", textSize=1.0,
+                            actions=[act("unlock", event="hold")], **{"if": "cnc.alarm"}),
+        "xc_run": btn(GREEN, "▶  RUN   (hold)", textSize=1.6, columns=2,
+                      actions=[act("run", event="hold")], disabled="!gcode.gcode || cnc.running",
+                      **{"if": "!cnc.paused"}),
+        "xc_resume": btn(ORANGE, "▶  RESUME   (hold)", textSize=1.6,
+                         columns=2, actions=[act("run", event="hold")], disabled="!gcode.gcode || cnc.running",
+                         **{"if": "cnc.paused"}),
+        "xc_pause": btn(ORANGE, "❚❚  PAUSE", textSize=1.6, columns=2,
+                        actions=[act("pause")], disabled="!cnc.running"),
+        "xc_stop": btn(RED, "■  STOP\npause first, then hold", textSize=1.3,
+                       columns=2, actions=[act("stop", event="hold")], disabled="!cnc.paused"),
+        "xc_clear": btn(GREY, "UNLOAD\nFILE", textSize=1.2,
+                        actions=[act("clearGcode", event="up")], disabled="!gcode.gcode || !cnc.idle"),
+        "xc_outline": btn(BLUE, "TRACE\nOUTLINE\n\nhold", textSize=1.1,
+                          actions=[act("outline", event="hold")], disabled="!gcode.gcode || !cnc.idle"),
+    }
+    b.update(jog_buttons())
+    return b
+
+
+# Move-screen header: work coordinates, state, units, router, hold, back.
+# Stacks show the last visible button.
+def header(switch):
+    return ["xc_moveInfo", None,
+            ["xc_state", "alarm", "disconnected"],
+            ["xc_unitsMm", "xc_unitsIn"],
+            ["xc_spindleOff", "xc_spindleOn"],
+            ["hold", "unhold", "stopFeed"],
+            switch]
+
+
+# Move / zero / probe screen, in step or hold-to-move flavour. Laid out like
+# the CNCjs Axes widget: one row per axis with its position, jog buttons and
+# zero / set / go-to buttons; shared controls along the bottom.
+def move_scene(kind):
+    j = (lambda n: f"xc_{kind}{n}")
+    smooth = kind == "smooth"
+    return {"buttons": [
+        header("xc_toDash"),
+        ["xc_axisX", None, j("XMinus"), j("XPlus"), "xc_zeroX", "xc_setX", "xc_gotoX0"],
+        ["xc_axisY", None, j("YMinus"), j("YPlus"), "xc_zeroY", "xc_setY", "xc_gotoY0"],
+        ["xc_axisZ", None, j("ZMinus"), j("ZPlus"), "xc_zeroZ", "xc_setZ", "xc_probeZ"],
+        ["xc_speedDown" if smooth else "xc_stepDown",
+         "xc_speed" if smooth else "xc_step",
+         "xc_speedUp" if smooth else "xc_stepUp",
+         "xc_modeSmooth" if smooth else "xc_modeStep",
+         "xc_safeZ", "xc_gotoXY0", "xc_home"],
+    ]}
+
+
+def scenes():
+    return {
+        # Dashboard (start screen): status strip; file block (left) and run
+        # block (right); overrides along the bottom
+        "home": {"buttons": [
+            [["xc_conn", "xc_connecting", "xc_disconnected"],
+             ["xc_state", "alarm"],
+             ["xc_reset", "xc_alarmTile"],
+             ["xc_timeIdle", "xc_time"], None,
+             ["hold", "unhold", "stopFeed"],
+             "xc_toMove"],
+            ["xc_load", ["xc_noFile", "xc_preview"], None, ["xc_run", "xc_resume"], None, "xc_pause", None],
+            ["xc_clear", None, None, "xc_stop", None, "xc_outline", None],
+            [["xc_fileNone3", "xc_fileInfo3"], None, None, ["xc_runIdle", "xc_runMessage"], None, None,
+             "xc_fullscreen"],
+            ["xc_feed", "xc_feedDown", "xc_feedUp", "xc_feedReset", "xc_rapid25", "xc_rapid50", "xc_rapid100"],
+        ]},
+        "move": move_scene("jog"),
+        "moveSmooth": move_scene("smooth"),
+    }
+
+
+def ids(cell):
+    if cell is None:
+        return []
+    return cell if isinstance(cell, list) else [cell]
+
+
+def main():
+    stock = json.load(open(sys.argv[1]))
+    new_buttons = buttons()
+    new_scenes = scenes()
+    all_scenes = {**{s: stock["scenes"][s] for s in KEEP_SCENES}, **new_scenes}
+
+    # Buttons used by kept scenes + header stacks pull from stock
+    used = set(KEEP_BUTTONS)
+    for scene in all_scenes.values():
+        for row in scene["buttons"]:
+            for cell in row:
+                used.update(ids(cell))
+    out_buttons = {k: v for k, v in stock["buttons"].items() if k in used}
+    unused = sorted(set(new_buttons) - used)
+    if unused:
+        sys.exit("defined but not used in any scene: " + ", ".join(unused))
+    out_buttons.update(new_buttons)
+
+    # Validate: every referenced button exists, scenes fit the grid, and
+    # multi-cell buttons only cover empty cells.
+    errors = []
+    for name, scene in all_scenes.items():
+        rows = scene["buttons"]
+        if len(rows) > ROWS:
+            errors.append(f"{name}: {len(rows)} rows > {ROWS}")
+        covered = set()
+        for r, row in enumerate(rows):
+            if len(row) > COLUMNS:
+                errors.append(f"{name} row {r}: {len(row)} columns > {COLUMNS}")
+            for c, cell in enumerate(row):
+                for bid in ids(cell):
+                    if bid not in out_buttons:
+                        errors.append(f"{name}: unknown button {bid}")
+                if cell is not None and (r, c) in covered:
+                    errors.append(f"{name} ({r},{c}): {cell} sits under a multi-cell button")
+                for bid in ids(cell):
+                    bd = out_buttons.get(bid, {})
+                    for dr in range(bd.get("rows", 1)):
+                        for dc in range(bd.get("columns", 1)):
+                            if (dr, dc) != (0, 0):
+                                covered.add((r + dr, c + dc))
+                                if c + dc >= COLUMNS or r + dr >= ROWS:
+                                    errors.append(f"{name}: {bid} spans off the grid")
+    for k, b in out_buttons.items():
+        for a in b.get("actions", []):
+            if a["action"] in ("navigate", "swapScene", "setScene"):
+                target = a["arguments"][0]
+                if target not in all_scenes and target != "gcodeList":
+                    errors.append(f"{k}: navigates to unknown scene {target}")
+    if errors:
+        sys.exit("\n".join(errors))
+
+    ui = dict(stock["ui"])
+    ui.update({
+        "columns": COLUMNS, "rows": ROWS, "textSize": 1,
+        # Light theme: pale page, light buttons, dark text. Order matches
+        # DARK, GREY, RED, ORANGE, GREEN, BLUE, PINK, TEAL, NAVY above
+        # (DARK = plain white card, NAVY = pale info panel).
+        "pageColor": "#e9edf2",
+        "bgColor": "#e9edf2",
+        "textColor": "#14181f",
+        "textShadow": False,
+        "palette": ["#ffffff", "#cfd6de", "#f26b6b", "#fbbf3c", "#5fd68a",
+                    "#8cc3f2", "#f6a6cc", "#7fe0d0", "#dfe7f1"],
+        "gcodeColors": {"G0": "#16a34a", "G1": "#2346c8", "G2G3": "#2346c8"},
+    })
+    config = {
+        "cncjs": stock["cncjs"],
+        "machine": {"axes": ["x", "y", "z"], "axisSpeeds": {"x": 1, "y": 1, "z": 0.25}},
+        "ui": ui,
+        "streamdeckUi": stock.get("streamdeckUi", {}),
+        "scenes": all_scenes,
+        "buttons": dict(sorted(out_buttons.items())),
+    }
+    if len(sys.argv) > 2 and sys.argv[2] == "--macros":
+        json.dump(MACROS, sys.stdout, indent=2)
+    else:
+        json.dump(config, sys.stdout, indent=2)
+    print()
+
+
+if __name__ == "__main__":
+    main()
