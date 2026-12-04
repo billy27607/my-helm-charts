@@ -410,7 +410,30 @@ entries:
     urls:
     - https://github.com/billy27607/my-helm-charts/releases/download/mdns-reflector-0.1.0/mdns-reflector-0.1.0.tgz
     version: 0.1.0
+  nut-client:
+  - apiVersion: v2
+    appVersion: 2.8.1
+    created: "2026-12-04T12:11:16.293262Z"
+    description: NUT client (upsmon secondary) that powers off its node when a UPS
+      served by a remote NUT server runs low
+    digest: 16f0bbdbe51dfb56d110dfef38be79d5b49381cbb38f5c4b96f30747bf99e8f1
+    name: nut-client
+    type: application
+    urls:
+    - https://github.com/billy27607/my-helm-charts/releases/download/nut-client-0.1.0/nut-client-0.1.0.tgz
+    version: 0.1.0
   nut-ups:
+  - apiVersion: v2
+    appVersion: 2.8.1
+    created: "2026-12-04T12:11:16.462515105Z"
+    description: Network UPS Tools (NUT) server for a USB-attached UPS with graceful
+      host shutdown and Prometheus metrics
+    digest: 6c57ebfc9a7c746e33918e479fe502b1bbda6c16f346c7974960b09208c0f47d
+    name: nut-ups
+    type: application
+    urls:
+    - https://github.com/billy27607/my-helm-charts/releases/download/nut-ups-0.5.2/nut-ups-0.5.2.tgz
+    version: 0.5.2
   - apiVersion: v2
     appVersion: 2.8.1
     created: "2026-11-13T15:47:36.095889668Z"
@@ -530,6 +553,24 @@ entries:
   xcarve:
   - apiVersion: v2
     appVersion: latest
+    created: "2026-12-04T12:11:16.633588722Z"
+    description: A Helm chart for X-Carve CNC machine with CNCjs controller and MJPG-Streamer
+      webcam
+    digest: 48f2cc56ca5f95854720444d2bca94853f3f9a033c600e9ae7b385376dd3e00f
+    home: https://github.com/cncjs/cncjs
+    keywords:
+    - cnc
+    - cncjs
+    - xcarve
+    - mjpg-streamer
+    - webcam
+    name: xcarve
+    type: application
+    urls:
+    - https://github.com/billy27607/my-helm-charts/releases/download/xcarve-0.3.0/xcarve-0.3.0.tgz
+    version: 0.3.0
+  - apiVersion: v2
+    appVersion: latest
     created: "2026-06-08T18:30:08.949169626Z"
     description: A Helm chart for X-Carve CNC machine with CNCjs controller and MJPG-Streamer
       webcam
@@ -564,4 +605,4 @@ entries:
     urls:
     - https://github.com/billy27607/my-helm-charts/releases/download/xcarve-0.1.0/xcarve-0.1.0.tgz
     version: 0.1.0
-generated: "2026-11-13T15:47:36.096028318Z"
+generated: "2026-12-04T12:11:16.633711684Z"
