@@ -1,4 +1,6 @@
 {{- if .Values.mjpgStreamer.enabled }}
+{{- $flip := .Values.mjpgStreamer.flip | default dict }}
+{{- $flipping := or $flip.horizontal $flip.vertical }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -18,28 +20,63 @@ spec:
         {{- include "xcarve.mjpgStreamer.selectorLabels" . | nindent 8 }}
     spec:
       containers:
-        - name: mjpg-streamer
-          image: "{{ .Values.mjpgStreamer.image.repository }}:{{ .Values.mjpgStreamer.image.tag }}"
-          imagePullPolicy: {{ .Values.mjpgStreamer.image.pullPolicy }}
-          {{- if .Values.mjpgStreamer.privileged }}
+        {{- if $flipping }}
+        # The camera has no hardware flip controls, so ffmpeg flips the frames
+        # and keeps overwriting one JPEG in a shared in-memory folder, which
+        # mjpg-streamer serves (input_file) at the usual URLs.
+        - name: flip
+          image: "{{ .Values.mjpgStreamer.ffmpegImage.repository }}:{{ .Values.mjpgStreamer.ffmpegImage.tag }}"
+          imagePullPolicy: {{ .Values.mjpgStreamer.ffmpegImage.pullPolicy }}
           securityContext:
             privileged: true
-          {{- end }}
-          # Wait for the camera, then point the image at the real device node.
-          # Host /dev is mounted read-only, so a missing or unplugged camera
-          # never creates anything on the host; the pod just waits and retries.
           command:
             - sh
             - -c
             - |
-              link="/host-dev${CAMERA_LINK#/dev}"
-              until [ -c "$(readlink -f "$link")" ]; do
-                echo "Waiting for camera $CAMERA_LINK"
-                sleep 5
-              done
-              export ENV_CAMERA="$(readlink -f "$link")"
-              echo "Using camera $CAMERA_LINK -> $ENV_CAMERA"
+              {{- include "xcarve.mjpgStreamer.findCamera" . | nindent 14 }}
+              exec ffmpeg -hide_banner -loglevel warning \
+                -f v4l2 -input_format mjpeg -video_size "$RESOLUTION" -framerate "$FPS" -i "$node" \
+                -vf "$FILTER" -q:v "$QUALITY" \
+                -f image2 -update 1 /frames/frame.jpg
+          env:
+            - name: CAMERA_LINK
+              value: {{ .Values.mjpgStreamer.device | quote }}
+            - name: RESOLUTION
+              value: {{ .Values.mjpgStreamer.resolution | quote }}
+            - name: FPS
+              value: {{ .Values.mjpgStreamer.fps | quote }}
+            - name: QUALITY
+              value: {{ .Values.mjpgStreamer.flip.quality | default 4 | quote }}
+            - name: FILTER
+              value: {{ compact (list (ternary "hflip" "" (eq $flip.horizontal true)) (ternary "vflip" "" (eq $flip.vertical true))) | join "," | quote }}
+          volumeMounts:
+            - name: host-dev
+              mountPath: /host-dev
+              readOnly: true
+            - name: frames
+              mountPath: /frames
+        {{- end }}
+        - name: mjpg-streamer
+          image: "{{ .Values.mjpgStreamer.image.repository }}:{{ .Values.mjpgStreamer.image.tag }}"
+          imagePullPolicy: {{ .Values.mjpgStreamer.image.pullPolicy }}
+          {{- if and .Values.mjpgStreamer.privileged (not $flipping) }}
+          securityContext:
+            privileged: true
+          {{- end }}
+          command:
+            - sh
+            - -c
+            - |
+              {{- if $flipping }}
+              cd /mjpg-streamer/mjpg-streamer-experimental
+              export LD_LIBRARY_PATH="$PWD"
+              exec ./mjpg_streamer -i "input_file.so -f /frames -n frame.jpg -d 0" \
+                -o "output_http.so -p 8080 -w /usr/local/www"
+              {{- else }}
+              {{- include "xcarve.mjpgStreamer.findCamera" . | nindent 14 }}
+              export ENV_CAMERA="$node"
               exec /mjpg-streamer/mjpg-streamer-experimental/docker-start.sh
+              {{- end }}
           env:
             - name: CAMERA_LINK
               value: {{ .Values.mjpgStreamer.device | quote }}
@@ -52,9 +89,14 @@ spec:
               containerPort: 8080
               protocol: TCP
           volumeMounts:
+            {{- if $flipping }}
+            - name: frames
+              mountPath: /frames
+            {{- else }}
             - name: host-dev
               mountPath: /host-dev
               readOnly: true
+            {{- end }}
           {{- with .Values.mjpgStreamer.resources }}
           resources:
             {{- toYaml . | nindent 12 }}
@@ -64,6 +106,12 @@ spec:
           hostPath:
             path: /dev
             type: Directory
+        {{- if $flipping }}
+        - name: frames
+          emptyDir:
+            medium: Memory
+            sizeLimit: 16Mi
+        {{- end }}
       {{- with .Values.mjpgStreamer.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}

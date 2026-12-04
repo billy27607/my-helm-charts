@@ -73,3 +73,27 @@ app.kubernetes.io/component: mjpg-streamer
 {{ include "xcarve.selectorLabels" . }}
 app.kubernetes.io/component: mjpg-streamer
 {{- end }}
+
+{{/*
+Shell snippet: wait for the camera, then set $node to its device node.
+Host /dev is mounted read-only at /host-dev only to resolve the stable by-id
+link live; a missing or unplugged camera never creates anything on the host,
+the container just waits and retries. V4L can't be opened through that
+read-only mount, so use the same node in the container's own /dev
+(privileged: a copy of host /dev taken at container start). If the camera
+appeared after start it isn't in that copy yet: exit so the kubelet restarts
+the container.
+*/}}
+{{- define "xcarve.mjpgStreamer.findCamera" -}}
+link="/host-dev${CAMERA_LINK#/dev}"
+until [ -c "$(readlink -f "$link")" ]; do
+  echo "Waiting for camera $CAMERA_LINK"
+  sleep 5
+done
+node="/dev$(readlink -f "$link" | sed 's#^/host-dev##')"
+if [ ! -c "$node" ]; then
+  echo "Camera appeared after container start; restarting to pick up $node"
+  exit 1
+fi
+echo "Using camera $CAMERA_LINK -> $node"
+{{- end }}
