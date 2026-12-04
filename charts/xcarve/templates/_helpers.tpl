@@ -97,3 +97,17 @@ if [ ! -c "$node" ]; then
 fi
 echo "Using camera $CAMERA_LINK -> $node"
 {{- end }}
+
+{{/*
+Pendant config.json content: cncjs.pendant.config (values) if set, else the
+chart file named by cncjs.pendant.configFile, else empty (the pendant
+release's config.example.json is used).
+*/}}
+{{- define "xcarve.pendantConfig" -}}
+{{- $pendant := .Values.cncjs.pendant -}}
+{{- if $pendant.config -}}
+{{- toPrettyJson $pendant.config -}}
+{{- else if $pendant.configFile -}}
+{{- .Files.Get $pendant.configFile -}}
+{{- end -}}
+{{- end }}

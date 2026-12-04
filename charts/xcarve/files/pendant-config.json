@@ -1,0 +1,1790 @@
+{
+  "cncjs": {
+    "accessTokenExpiration": "30d",
+    "baudRate": 115200,
+    "controllerType": "Grbl",
+    "port": "/dev/ttyACM0",
+    "secure": false,
+    "socketAddress": "localhost",
+    "socketPort": 8000
+  },
+  "machine": {
+    "axes": [
+      "x",
+      "y",
+      "z"
+    ],
+    "axisSpeeds": {
+      "x": 1,
+      "y": 1,
+      "z": 0.25
+    }
+  },
+  "ui": {
+    "bgColor": "#e9edf2",
+    "brightness": 60,
+    "columns": 7,
+    "font": "monospace",
+    "fontSize": 16,
+    "gcodeColors": {
+      "G0": "#16a34a",
+      "G1": "#2346c8",
+      "G2G3": "#2346c8"
+    },
+    "palette": [
+      "#ffffff",
+      "#cfd6de",
+      "#f26b6b",
+      "#fbbf3c",
+      "#5fd68a",
+      "#8cc3f2",
+      "#f6a6cc",
+      "#7fe0d0",
+      "#dfe7f1"
+    ],
+    "progressColor": 3,
+    "rows": 5,
+    "textColor": "#14181f",
+    "textShadow": false,
+    "timeout": 180,
+    "textSize": 1,
+    "pageColor": "#e9edf2"
+  },
+  "streamdeckUi": {},
+  "scenes": {
+    "alarm": {
+      "buttons": [
+        [
+          "back",
+          "alarmBg",
+          "alarmStatus",
+          "alarmBg",
+          [
+            "machinePosition",
+            "workPosition"
+          ]
+        ],
+        [
+          null,
+          "reset",
+          "homing",
+          "unlock"
+        ]
+      ]
+    },
+    "numpad": {
+      "buttons": [
+        [
+          "back",
+          "7",
+          "8",
+          "9",
+          "backspace"
+        ],
+        [
+          "confirm",
+          "4",
+          "5",
+          "6",
+          "numpadValue"
+        ],
+        [
+          "0",
+          "1",
+          "2",
+          "3",
+          "periodSign"
+        ]
+      ]
+    },
+    "currentGcode": {
+      "buttons": [
+        [
+          "back",
+          "previewBig",
+          null,
+          null,
+          "minimum"
+        ],
+        [
+          null,
+          null,
+          null,
+          null,
+          "maximum"
+        ],
+        [
+          null,
+          null,
+          null,
+          null,
+          "dimensions"
+        ]
+      ]
+    },
+    "fileDetails": {
+      "buttons": [
+        [
+          "back",
+          "fileDetailName",
+          "fileDetailSize",
+          "fileDetailCreated",
+          "fileDetailModified"
+        ]
+      ]
+    },
+    "sort": {
+      "buttons": [
+        [
+          "back",
+          "sortAlphaAsc",
+          "sortAlphaDesc",
+          "sortCreated",
+          "sortModified"
+        ]
+      ]
+    },
+    "home": {
+      "buttons": [
+        [
+          [
+            "xc_conn",
+            "xc_connecting",
+            "xc_disconnected"
+          ],
+          [
+            "xc_state",
+            "alarm"
+          ],
+          [
+            "xc_reset",
+            "xc_alarmTile"
+          ],
+          [
+            "xc_timeIdle",
+            "xc_time"
+          ],
+          null,
+          [
+            "hold",
+            "unhold",
+            "stopFeed"
+          ],
+          "xc_toMove"
+        ],
+        [
+          "xc_load",
+          [
+            "xc_noFile",
+            "xc_preview"
+          ],
+          null,
+          [
+            "xc_run",
+            "xc_resume"
+          ],
+          null,
+          "xc_pause",
+          null
+        ],
+        [
+          "xc_clear",
+          null,
+          null,
+          "xc_stop",
+          null,
+          "xc_outline",
+          null
+        ],
+        [
+          [
+            "xc_fileNone3",
+            "xc_fileInfo3"
+          ],
+          null,
+          null,
+          [
+            "xc_runIdle",
+            "xc_runMessage"
+          ],
+          null,
+          null,
+          "xc_fullscreen"
+        ],
+        [
+          "xc_feed",
+          "xc_feedDown",
+          "xc_feedUp",
+          "xc_feedReset",
+          "xc_rapid25",
+          "xc_rapid50",
+          "xc_rapid100"
+        ]
+      ]
+    },
+    "move": {
+      "buttons": [
+        [
+          "xc_moveInfo",
+          null,
+          [
+            "xc_state",
+            "alarm",
+            "disconnected"
+          ],
+          [
+            "xc_unitsMm",
+            "xc_unitsIn"
+          ],
+          [
+            "xc_spindleOff",
+            "xc_spindleOn"
+          ],
+          [
+            "hold",
+            "unhold",
+            "stopFeed"
+          ],
+          "xc_toDash"
+        ],
+        [
+          "xc_axisX",
+          null,
+          "xc_jogXMinus",
+          "xc_jogXPlus",
+          "xc_zeroX",
+          "xc_setX",
+          "xc_gotoX0"
+        ],
+        [
+          "xc_axisY",
+          null,
+          "xc_jogYMinus",
+          "xc_jogYPlus",
+          "xc_zeroY",
+          "xc_setY",
+          "xc_gotoY0"
+        ],
+        [
+          "xc_axisZ",
+          null,
+          "xc_jogZMinus",
+          "xc_jogZPlus",
+          "xc_zeroZ",
+          "xc_setZ",
+          "xc_probeZ"
+        ],
+        [
+          "xc_stepDown",
+          "xc_step",
+          "xc_stepUp",
+          "xc_modeStep",
+          "xc_safeZ",
+          "xc_gotoXY0",
+          "xc_home"
+        ]
+      ]
+    },
+    "moveSmooth": {
+      "buttons": [
+        [
+          "xc_moveInfo",
+          null,
+          [
+            "xc_state",
+            "alarm",
+            "disconnected"
+          ],
+          [
+            "xc_unitsMm",
+            "xc_unitsIn"
+          ],
+          [
+            "xc_spindleOff",
+            "xc_spindleOn"
+          ],
+          [
+            "hold",
+            "unhold",
+            "stopFeed"
+          ],
+          "xc_toDash"
+        ],
+        [
+          "xc_axisX",
+          null,
+          "xc_smoothXMinus",
+          "xc_smoothXPlus",
+          "xc_zeroX",
+          "xc_setX",
+          "xc_gotoX0"
+        ],
+        [
+          "xc_axisY",
+          null,
+          "xc_smoothYMinus",
+          "xc_smoothYPlus",
+          "xc_zeroY",
+          "xc_setY",
+          "xc_gotoY0"
+        ],
+        [
+          "xc_axisZ",
+          null,
+          "xc_smoothZMinus",
+          "xc_smoothZPlus",
+          "xc_zeroZ",
+          "xc_setZ",
+          "xc_probeZ"
+        ],
+        [
+          "xc_speedDown",
+          "xc_speed",
+          "xc_speedUp",
+          "xc_modeSmooth",
+          "xc_safeZ",
+          "xc_gotoXY0",
+          "xc_home"
+        ]
+      ]
+    }
+  },
+  "buttons": {
+    "0": {
+      "actions": [
+        {
+          "action": "input",
+          "arguments": [
+            "0"
+          ]
+        }
+      ],
+      "bgColor": 7,
+      "icon": "fontawesome/0.png"
+    },
+    "1": {
+      "actions": [
+        {
+          "action": "input",
+          "arguments": [
+            "1"
+          ]
+        }
+      ],
+      "bgColor": 7,
+      "icon": "fontawesome/1.png"
+    },
+    "2": {
+      "actions": [
+        {
+          "action": "input",
+          "arguments": [
+            "2"
+          ]
+        }
+      ],
+      "bgColor": 7,
+      "icon": "fontawesome/2.png"
+    },
+    "3": {
+      "actions": [
+        {
+          "action": "input",
+          "arguments": [
+            "3"
+          ]
+        }
+      ],
+      "bgColor": 7,
+      "icon": "fontawesome/3.png"
+    },
+    "4": {
+      "actions": [
+        {
+          "action": "input",
+          "arguments": [
+            "4"
+          ]
+        }
+      ],
+      "bgColor": 7,
+      "icon": "fontawesome/4.png"
+    },
+    "5": {
+      "actions": [
+        {
+          "action": "input",
+          "arguments": [
+            "5"
+          ]
+        }
+      ],
+      "bgColor": 7,
+      "icon": "fontawesome/5.png"
+    },
+    "6": {
+      "actions": [
+        {
+          "action": "input",
+          "arguments": [
+            "6"
+          ]
+        }
+      ],
+      "bgColor": 7,
+      "icon": "fontawesome/6.png"
+    },
+    "7": {
+      "actions": [
+        {
+          "action": "input",
+          "arguments": [
+            "7"
+          ]
+        }
+      ],
+      "bgColor": 7,
+      "icon": "fontawesome/7.png"
+    },
+    "8": {
+      "actions": [
+        {
+          "action": "input",
+          "arguments": [
+            "8"
+          ]
+        }
+      ],
+      "bgColor": 7,
+      "icon": "fontawesome/8.png"
+    },
+    "9": {
+      "actions": [
+        {
+          "action": "input",
+          "arguments": [
+            "9"
+          ]
+        }
+      ],
+      "bgColor": 7,
+      "icon": "fontawesome/9.png"
+    },
+    "alarm": {
+      "actions": [
+        {
+          "action": "navigate",
+          "arguments": [
+            "alarm"
+          ],
+          "event": "up"
+        }
+      ],
+      "bgColor": 2,
+      "icon": "default/small-clock_alarm.png",
+      "if": "cnc.alarm",
+      "text": "{{ cnc.alarmText }}",
+      "textAlignment": "bottom center"
+    },
+    "alarmBg": {
+      "bgColor": 2,
+      "icon": "fluent-ui/clock_alarm.png",
+      "if": "cnc.alarm"
+    },
+    "alarmStatus": {
+      "bgColor": 2,
+      "if": "cnc.alarm",
+      "text": "{{ cnc.alarmText }}"
+    },
+    "back": {
+      "actions": [
+        {
+          "action": "backScene",
+          "event": "up"
+        }
+      ],
+      "bgColor": 4,
+      "description": "back",
+      "icon": "system-uicons/backward.png"
+    },
+    "backspace": {
+      "actions": [
+        {
+          "action": "inputCommand",
+          "arguments": [
+            "backspace"
+          ]
+        }
+      ],
+      "bgColor": 6,
+      "icon": "system-uicons/backspace.png"
+    },
+    "confirm": {
+      "actions": [
+        {
+          "action": "completeInput",
+          "event": "up"
+        }
+      ],
+      "bgColor": 4,
+      "icon": "fluent-ui/checkmark_circle.png"
+    },
+    "dimensions": {
+      "if": "gcode.dimensions",
+      "text": "Dimensions\nX:\u00a0{{gcode.displayDimensions.width}}\nY:\u00a0{{gcode.displayDimensions.depth}}\nZ:\u00a0{{gcode.displayDimensions.height}}",
+      "textAlignment": "left"
+    },
+    "disconnected": {
+      "actions": [
+        {
+          "action": "connect"
+        }
+      ],
+      "bgColor": 2,
+      "icon": "fluent-ui/plug_disconnected.png",
+      "if": "!cnc.connected"
+    },
+    "fileDetailCreated": {
+      "bgColor": 8,
+      "icon": "default/small_calendar_clock.png",
+      "text": "Created:\n{{ ui.fileDetailCreatedTime }}",
+      "textAlignment": "bottom center"
+    },
+    "fileDetailModified": {
+      "bgColor": 8,
+      "icon": "default/small_calendar_edit.png",
+      "text": "Modified:\n{{ ui.fileDetailModifiedTime }}",
+      "textAlignment": "bottom center"
+    },
+    "fileDetailName": {
+      "actions": [
+        {
+          "action": "loadDetailFile",
+          "event": "up"
+        },
+        {
+          "action": "backScene",
+          "arguments": [
+            "2"
+          ],
+          "event": "up"
+        }
+      ],
+      "bgColor": 5,
+      "disabled": "!cnc.idle",
+      "icon": "default/small_document.png",
+      "text": "{{ ui.fileDetails.name }}",
+      "textAlignment": "bottom center"
+    },
+    "fileDetailSize": {
+      "bgColor": 8,
+      "icon": "default/small_storage.png",
+      "text": "{{ ui.fileDetailSize}}",
+      "textAlignment": "bottom center"
+    },
+    "hold": {
+      "actions": [
+        {
+          "action": "hold"
+        }
+      ],
+      "bgColor": 5,
+      "disabled": "!cnc.connected",
+      "icon": "default/small_hand_right.png",
+      "if": "!cnc.hold",
+      "text": "Hold",
+      "textAlignment": "bottom center"
+    },
+    "homing": {
+      "actions": [
+        {
+          "action": "homing",
+          "event": "hold"
+        }
+      ],
+      "bgColor": 5,
+      "icon": "system-uicons/home_door.png"
+    },
+    "machinePosition": {
+      "actions": [
+        {
+          "action": "setUserFlag",
+          "arguments": [
+            "showAbsolutePosition",
+            false
+          ]
+        }
+      ],
+      "bgColor": 8,
+      "if": "ui.userFlags.showAbsolutePosition === true",
+      "text": "--{{cnc.workflowState}}--\nMachine Pos\n{{cnc.displayMpos}}",
+      "textAlignment": "left"
+    },
+    "maximum": {
+      "if": "gcode.displayRange",
+      "text": "Maximum\nX:\u00a0{{gcode.displayRange.max.x}}\nY:\u00a0{{gcode.displayRange.max.y}}\nZ:\u00a0{{gcode.displayRange.max.z}}",
+      "textAlignment": "left"
+    },
+    "minimum": {
+      "if": "gcode.displayRange",
+      "text": "Minimum\nX:\u00a0{{gcode.displayRange.min.x}}\nY:\u00a0{{gcode.displayRange.min.y}}\nZ:\u00a0{{gcode.displayRange.min.z}}",
+      "textAlignment": "left"
+    },
+    "numpadValue": {
+      "bgColor": 8,
+      "text": "{{ ui.input.type }}:\n{{ ui.input.value }}\nwas:\n{{ ui.input.previous }}"
+    },
+    "periodSign": {
+      "actions": [
+        {
+          "action": "input",
+          "arguments": [
+            "."
+          ],
+          "event": "up"
+        },
+        {
+          "action": "inputCommand",
+          "arguments": [
+            "toggleSign"
+          ],
+          "event": "hold"
+        }
+      ],
+      "bgColor": 7,
+      "icon": "default/period_plus_minus.png"
+    },
+    "previewBig": {
+      "animated": true,
+      "columns": 3,
+      "if": "gcode.gcode",
+      "rows": 3,
+      "text": "{{ gcode.name }}",
+      "textAlignment": "bottom left",
+      "type": "gcodePreview"
+    },
+    "reset": {
+      "actions": [
+        {
+          "action": "reset"
+        }
+      ],
+      "bgColor": 7,
+      "icon": "system-uicons/reset_temporary.png",
+      "textAlignment": "bottom center"
+    },
+    "sortAlphaAsc": {
+      "actions": [
+        {
+          "action": "sortDetails",
+          "arguments": [
+            "alpha_asc"
+          ],
+          "event": "up"
+        },
+        {
+          "action": "backScene",
+          "event": "up"
+        }
+      ],
+      "bgColor": 7,
+      "disabled": "ui.fileDetailsSort === 'alpha_asc'",
+      "icon": "fluent-ui/text_sort_ascending.png"
+    },
+    "sortAlphaDesc": {
+      "actions": [
+        {
+          "action": "sortDetails",
+          "arguments": [
+            "alpha_desc"
+          ],
+          "event": "up"
+        },
+        {
+          "action": "backScene",
+          "event": "up"
+        }
+      ],
+      "bgColor": 7,
+      "disabled": "ui.fileDetailsSort === 'alpha_desc'",
+      "icon": "fluent-ui/text_sort_descending.png"
+    },
+    "sortCreated": {
+      "actions": [
+        {
+          "action": "sortDetails",
+          "arguments": [
+            "created_desc"
+          ],
+          "event": "up"
+        },
+        {
+          "action": "backScene",
+          "event": "up"
+        }
+      ],
+      "bgColor": 7,
+      "disabled": "ui.fileDetailsSort === 'created_desc'",
+      "icon": "default/arrow_sort_calendar_clock.png"
+    },
+    "sortModified": {
+      "actions": [
+        {
+          "action": "sortDetails",
+          "arguments": [
+            "modified_desc"
+          ],
+          "event": "up"
+        },
+        {
+          "action": "backScene",
+          "event": "up"
+        }
+      ],
+      "bgColor": 7,
+      "disabled": "ui.fileDetailsSort === 'modified_desc'",
+      "icon": "default/arrow_sort_calendar_edit.png"
+    },
+    "sortScene": {
+      "actions": [
+        {
+          "action": "navigate",
+          "arguments": [
+            "sort"
+          ],
+          "event": "up"
+        }
+      ],
+      "bgColor": 7,
+      "icon": "default/arrow_sort_updown.png"
+    },
+    "stopFeed": {
+      "actions": [
+        {
+          "action": "stopFeed",
+          "event": "hold"
+        }
+      ],
+      "bgColor": 3,
+      "icon": "fluent-ui/stop.png",
+      "if": "cnc.feedPaused"
+    },
+    "unhold": {
+      "actions": [
+        {
+          "action": "unhold",
+          "event": "hold"
+        }
+      ],
+      "bgColor": 3,
+      "icon": "default/small_hand_right_filled.png",
+      "if": "cnc.hold && !cnc.feedPaused",
+      "text": "Unhold",
+      "textAlignment": "bottom center"
+    },
+    "unlock": {
+      "actions": [
+        {
+          "action": "unlock",
+          "event": "hold"
+        }
+      ],
+      "bgColor": 3,
+      "icon": "system-uicons/lock_open.png"
+    },
+    "workPosition": {
+      "actions": [
+        {
+          "action": "setUserFlag",
+          "arguments": [
+            "showAbsolutePosition",
+            true
+          ]
+        }
+      ],
+      "bgColor": 8,
+      "if": "ui.userFlags.showAbsolutePosition !== true",
+      "text": "--{{cnc.workflowState}}--\nWork Pos\n{{cnc.displayWpos}}",
+      "textAlignment": "left"
+    },
+    "xc_alarmTile": {
+      "bgColor": 2,
+      "text": "ALARM\n{{ cnc.alarmText }}\n\nhold = unlock",
+      "actions": [
+        {
+          "action": "unlock",
+          "event": "hold"
+        }
+      ],
+      "textSize": 1.0,
+      "if": "cnc.alarm"
+    },
+    "xc_axisX": {
+      "bgColor": 8,
+      "text": "X  {{ ui.userFlags.showMachinePos ? cnc.mpos.x : cnc.wpos.x }}\n   {{ ui.userFlags.showMachinePos ? 'work ' + cnc.wpos.x : 'machine ' + cnc.mpos.x }}",
+      "actions": [
+        {
+          "action": "toggleUserFlag",
+          "arguments": [
+            "showMachinePos"
+          ]
+        }
+      ],
+      "columns": 2,
+      "textAlignment": "left",
+      "textSize": 1.6
+    },
+    "xc_axisY": {
+      "bgColor": 8,
+      "text": "Y  {{ ui.userFlags.showMachinePos ? cnc.mpos.y : cnc.wpos.y }}\n   {{ ui.userFlags.showMachinePos ? 'work ' + cnc.wpos.y : 'machine ' + cnc.mpos.y }}",
+      "actions": [
+        {
+          "action": "toggleUserFlag",
+          "arguments": [
+            "showMachinePos"
+          ]
+        }
+      ],
+      "columns": 2,
+      "textAlignment": "left",
+      "textSize": 1.6
+    },
+    "xc_axisZ": {
+      "bgColor": 8,
+      "text": "Z  {{ ui.userFlags.showMachinePos ? cnc.mpos.z : cnc.wpos.z }}\n   {{ ui.userFlags.showMachinePos ? 'work ' + cnc.wpos.z : 'machine ' + cnc.mpos.z }}",
+      "actions": [
+        {
+          "action": "toggleUserFlag",
+          "arguments": [
+            "showMachinePos"
+          ]
+        }
+      ],
+      "columns": 2,
+      "textAlignment": "left",
+      "textSize": 1.6
+    },
+    "xc_clear": {
+      "bgColor": 1,
+      "text": "UNLOAD\nFILE",
+      "actions": [
+        {
+          "action": "clearGcode",
+          "event": "up"
+        }
+      ],
+      "textSize": 1.2,
+      "disabled": "!gcode.gcode || !cnc.idle"
+    },
+    "xc_conn": {
+      "bgColor": "#ffffff",
+      "text": "CONTROLLER\nconnected\nGrbl \u00b7 ttyACM0",
+      "textSize": 1.0,
+      "if": "cnc.connected"
+    },
+    "xc_connecting": {
+      "bgColor": 3,
+      "text": "CONTROLLER\nconnecting\u2026",
+      "textSize": 1.0,
+      "if": "cnc.connecting"
+    },
+    "xc_disconnected": {
+      "bgColor": 2,
+      "text": "CONTROLLER\nDISCONNECTED\n\ntap = connect",
+      "actions": [
+        {
+          "action": "connect"
+        }
+      ],
+      "textSize": 1.0,
+      "if": "!cnc.connected && !cnc.connecting"
+    },
+    "xc_feed": {
+      "bgColor": 7,
+      "text": "Feed\n{{ cnc.overrides.feed }}%\n(\u00b1{{ ui.feedrateInterval }})",
+      "actions": [
+        {
+          "action": "toggleFeedrateInterval"
+        }
+      ],
+      "textSize": 1.2,
+      "disabled": "!cnc.connected"
+    },
+    "xc_feedDown": {
+      "bgColor": 7,
+      "icon": "system-uicons/minus.png",
+      "actions": [
+        {
+          "action": "decreaseFeedrate"
+        }
+      ],
+      "disabled": "!cnc.connected"
+    },
+    "xc_feedReset": {
+      "bgColor": 7,
+      "text": "Feed\n100%",
+      "actions": [
+        {
+          "action": "resetFeedrate"
+        }
+      ],
+      "disabled": "!cnc.connected"
+    },
+    "xc_feedUp": {
+      "bgColor": 7,
+      "icon": "system-uicons/plus.png",
+      "actions": [
+        {
+          "action": "increaseFeedrate"
+        }
+      ],
+      "disabled": "!cnc.connected"
+    },
+    "xc_fileInfo3": {
+      "bgColor": "#ffffff",
+      "text": "{{ gcode.name }}\nW {{ gcode.displayDimensions.width }}  D {{ gcode.displayDimensions.depth }}  H {{ gcode.displayDimensions.height }}",
+      "actions": [
+        {
+          "action": "navigate",
+          "arguments": [
+            "currentGcode"
+          ],
+          "event": "up"
+        }
+      ],
+      "columns": 3,
+      "textAlignment": "left",
+      "textSize": 1.1,
+      "if": "gcode.name"
+    },
+    "xc_fileNone3": {
+      "bgColor": "#ffffff",
+      "text": "No file loaded\nLoad one here or from CNCjs",
+      "columns": 3,
+      "textAlignment": "left",
+      "textSize": 1.1,
+      "if": "!gcode.name"
+    },
+    "xc_fullscreen": {
+      "bgColor": "#ffffff",
+      "text": "FULL\nSCREEN",
+      "actions": [
+        {
+          "action": "fullscreen"
+        }
+      ],
+      "textSize": 1.1,
+      "if": "ui.web"
+    },
+    "xc_gotoX0": {
+      "bgColor": 8,
+      "text": "GO X0\n\nhold",
+      "actions": [
+        {
+          "action": "gcode",
+          "arguments": [
+            "G90 G0 X0"
+          ],
+          "event": "hold"
+        }
+      ],
+      "textSize": 1.2,
+      "disabled": "!cnc.idle"
+    },
+    "xc_gotoXY0": {
+      "bgColor": 8,
+      "text": "GO TO\nX0 Y0\n(Z up)\nhold",
+      "actions": [
+        {
+          "action": "macro",
+          "arguments": [
+            null,
+            "Pendant: Go to XY zero"
+          ],
+          "event": "hold"
+        }
+      ],
+      "textSize": 1.1,
+      "disabled": "!cnc.idle"
+    },
+    "xc_gotoY0": {
+      "bgColor": 8,
+      "text": "GO Y0\n\nhold",
+      "actions": [
+        {
+          "action": "gcode",
+          "arguments": [
+            "G90 G0 Y0"
+          ],
+          "event": "hold"
+        }
+      ],
+      "textSize": 1.2,
+      "disabled": "!cnc.idle"
+    },
+    "xc_home": {
+      "bgColor": 5,
+      "text": "HOME\n\nhold",
+      "actions": [
+        {
+          "action": "homing",
+          "event": "hold"
+        }
+      ],
+      "textSize": 1.3,
+      "disabled": "cnc.running"
+    },
+    "xc_jogXMinus": {
+      "bgColor": 5,
+      "text": "X-",
+      "icon": "system-uicons/chevron_left_circle.png",
+      "actions": [
+        {
+          "action": "jog",
+          "arguments": [
+            "-",
+            "x"
+          ]
+        }
+      ],
+      "textAlignment": "top left",
+      "textSize": 1.3,
+      "disabled": "!cnc.idle && cnc.runState !== 'Jog'"
+    },
+    "xc_jogXPlus": {
+      "bgColor": 5,
+      "text": "X+",
+      "icon": "system-uicons/chevron_right_circle.png",
+      "actions": [
+        {
+          "action": "jog",
+          "arguments": [
+            "+",
+            "x"
+          ]
+        }
+      ],
+      "textAlignment": "top left",
+      "textSize": 1.3,
+      "disabled": "!cnc.idle && cnc.runState !== 'Jog'"
+    },
+    "xc_jogYMinus": {
+      "bgColor": 5,
+      "text": "Y-",
+      "icon": "system-uicons/chevron_down_circle.png",
+      "actions": [
+        {
+          "action": "jog",
+          "arguments": [
+            "-",
+            "y"
+          ]
+        }
+      ],
+      "textAlignment": "top left",
+      "textSize": 1.3,
+      "disabled": "!cnc.idle && cnc.runState !== 'Jog'"
+    },
+    "xc_jogYPlus": {
+      "bgColor": 5,
+      "text": "Y+",
+      "icon": "system-uicons/chevron_up_circle.png",
+      "actions": [
+        {
+          "action": "jog",
+          "arguments": [
+            "+",
+            "y"
+          ]
+        }
+      ],
+      "textAlignment": "top left",
+      "textSize": 1.3,
+      "disabled": "!cnc.idle && cnc.runState !== 'Jog'"
+    },
+    "xc_jogZMinus": {
+      "bgColor": 5,
+      "text": "Z-",
+      "icon": "system-uicons/push_down.png",
+      "actions": [
+        {
+          "action": "jog",
+          "arguments": [
+            "-",
+            "z"
+          ]
+        }
+      ],
+      "textAlignment": "top left",
+      "textSize": 1.3,
+      "disabled": "!cnc.idle && cnc.runState !== 'Jog'"
+    },
+    "xc_jogZPlus": {
+      "bgColor": 5,
+      "text": "Z+",
+      "icon": "system-uicons/push_up.png",
+      "actions": [
+        {
+          "action": "jog",
+          "arguments": [
+            "+",
+            "z"
+          ]
+        }
+      ],
+      "textAlignment": "top left",
+      "textSize": 1.3,
+      "disabled": "!cnc.idle && cnc.runState !== 'Jog'"
+    },
+    "xc_load": {
+      "bgColor": 3,
+      "text": "LOAD\nFILE\n\nhold =\nrefresh",
+      "actions": [
+        {
+          "action": "navigate",
+          "arguments": [
+            "gcodeList"
+          ],
+          "event": "up"
+        },
+        {
+          "action": "refreshWatchFolder",
+          "event": "hold"
+        }
+      ],
+      "textSize": 1.1
+    },
+    "xc_modeSmooth": {
+      "bgColor": 3,
+      "text": "MODE\nHOLD TO\nMOVE\n\ntap = step",
+      "actions": [
+        {
+          "action": "swapScene",
+          "arguments": [
+            "move"
+          ],
+          "event": "up"
+        }
+      ],
+      "textSize": 1.0
+    },
+    "xc_modeStep": {
+      "bgColor": 1,
+      "text": "MODE\nSTEP\n\ntap = hold\nto move",
+      "actions": [
+        {
+          "action": "swapScene",
+          "arguments": [
+            "moveSmooth"
+          ],
+          "event": "up"
+        }
+      ],
+      "textSize": 1.0
+    },
+    "xc_moveInfo": {
+      "bgColor": "#ffffff",
+      "text": "{{ cnc.modal.wcs }} \u00b7 {{ cnc.distanceUnit }}\nshowing {{ ui.userFlags.showMachinePos ? 'MACHINE' : 'WORK' }}\n(tap a position to switch)",
+      "columns": 2,
+      "textAlignment": "left",
+      "textSize": 1.1
+    },
+    "xc_noFile": {
+      "bgColor": 8,
+      "text": "G-code preview",
+      "columns": 2,
+      "rows": 2,
+      "textSize": 0.9,
+      "if": "!gcode.name"
+    },
+    "xc_outline": {
+      "bgColor": 5,
+      "text": "TRACE\nOUTLINE\n\nhold",
+      "actions": [
+        {
+          "action": "outline",
+          "event": "hold"
+        }
+      ],
+      "textSize": 1.1,
+      "disabled": "!gcode.gcode || !cnc.idle"
+    },
+    "xc_pause": {
+      "bgColor": 3,
+      "text": "\u275a\u275a  PAUSE",
+      "actions": [
+        {
+          "action": "pause"
+        }
+      ],
+      "textSize": 1.6,
+      "columns": 2,
+      "disabled": "!cnc.running"
+    },
+    "xc_preview": {
+      "type": "gcodePreview",
+      "columns": 2,
+      "rows": 2,
+      "text": "{{ gcode.name }}",
+      "textAlignment": "bottom left",
+      "actions": [
+        {
+          "action": "navigate",
+          "arguments": [
+            "currentGcode"
+          ],
+          "event": "up"
+        }
+      ],
+      "if": "gcode.name"
+    },
+    "xc_probeZ": {
+      "bgColor": 4,
+      "text": "PROBE Z\n\nhold",
+      "actions": [
+        {
+          "action": "macro",
+          "arguments": [
+            null,
+            "Pendant: Probe Z"
+          ],
+          "event": "hold"
+        }
+      ],
+      "textSize": 1.3,
+      "disabled": "!cnc.idle"
+    },
+    "xc_rapid100": {
+      "bgColor": 1,
+      "text": "Rapids\n{{ cnc.overrides.rapid === 100 ? '\u25cf ' : '' }}100%",
+      "actions": [
+        {
+          "action": "setRapids",
+          "arguments": [
+            "100"
+          ]
+        }
+      ],
+      "textSize": 1.2,
+      "disabled": "!cnc.connected"
+    },
+    "xc_rapid25": {
+      "bgColor": 1,
+      "text": "Rapids\n{{ cnc.overrides.rapid === 25 ? '\u25cf ' : '' }}25%",
+      "actions": [
+        {
+          "action": "setRapids",
+          "arguments": [
+            "25"
+          ]
+        }
+      ],
+      "textSize": 1.2,
+      "disabled": "!cnc.connected"
+    },
+    "xc_rapid50": {
+      "bgColor": 1,
+      "text": "Rapids\n{{ cnc.overrides.rapid === 50 ? '\u25cf ' : '' }}50%",
+      "actions": [
+        {
+          "action": "setRapids",
+          "arguments": [
+            "50"
+          ]
+        }
+      ],
+      "textSize": 1.2,
+      "disabled": "!cnc.connected"
+    },
+    "xc_reset": {
+      "bgColor": 1,
+      "text": "RESET",
+      "actions": [
+        {
+          "action": "reset"
+        }
+      ],
+      "textSize": 1.3
+    },
+    "xc_resume": {
+      "bgColor": 3,
+      "text": "\u25b6  RESUME   (hold)",
+      "actions": [
+        {
+          "action": "run",
+          "event": "hold"
+        }
+      ],
+      "textSize": 1.6,
+      "columns": 2,
+      "disabled": "!gcode.gcode || cnc.running",
+      "if": "cnc.paused"
+    },
+    "xc_run": {
+      "bgColor": 4,
+      "text": "\u25b6  RUN   (hold)",
+      "actions": [
+        {
+          "action": "run",
+          "event": "hold"
+        }
+      ],
+      "textSize": 1.6,
+      "columns": 2,
+      "disabled": "!gcode.gcode || cnc.running",
+      "if": "!cnc.paused"
+    },
+    "xc_runIdle": {
+      "bgColor": 8,
+      "text": "{{ cnc.running ? 'Running' : (gcode.name ? 'Ready to run' : '') }}",
+      "columns": 3,
+      "textSize": 1.1,
+      "if": "!(cnc.paused && (cnc.feedPauseText || cnc.pauseText))"
+    },
+    "xc_runMessage": {
+      "bgColor": 3,
+      "text": "{{ cnc.feedPauseText || cnc.pauseText }}",
+      "columns": 3,
+      "textSize": 1.1,
+      "if": "cnc.paused && (cnc.feedPauseText || cnc.pauseText)"
+    },
+    "xc_safeZ": {
+      "bgColor": 8,
+      "text": "SAFE Z\n(to top)\n\nhold",
+      "actions": [
+        {
+          "action": "macro",
+          "arguments": [
+            null,
+            "Pendant: Safe Z"
+          ],
+          "event": "hold"
+        }
+      ],
+      "textSize": 1.2,
+      "disabled": "!cnc.idle"
+    },
+    "xc_setX": {
+      "bgColor": "#ffffff",
+      "text": "SET X\nto\u2026",
+      "actions": [
+        {
+          "action": "enterWcs",
+          "arguments": [
+            "x"
+          ],
+          "event": "up"
+        }
+      ],
+      "textSize": 1.3,
+      "disabled": "!cnc.idle"
+    },
+    "xc_setY": {
+      "bgColor": "#ffffff",
+      "text": "SET Y\nto\u2026",
+      "actions": [
+        {
+          "action": "enterWcs",
+          "arguments": [
+            "y"
+          ],
+          "event": "up"
+        }
+      ],
+      "textSize": 1.3,
+      "disabled": "!cnc.idle"
+    },
+    "xc_setZ": {
+      "bgColor": "#ffffff",
+      "text": "SET Z\nto\u2026",
+      "actions": [
+        {
+          "action": "enterWcs",
+          "arguments": [
+            "z"
+          ],
+          "event": "up"
+        }
+      ],
+      "textSize": 1.3,
+      "disabled": "!cnc.idle"
+    },
+    "xc_smoothXMinus": {
+      "bgColor": 7,
+      "text": "X-",
+      "icon": "system-uicons/chevron_left_circle.png",
+      "actions": [
+        {
+          "action": "startSmoothJog",
+          "arguments": [
+            "-",
+            "x"
+          ],
+          "modal": true
+        },
+        {
+          "action": "stopSmoothJog",
+          "arguments": [
+            "-",
+            "x"
+          ],
+          "event": "up"
+        }
+      ],
+      "textAlignment": "top left",
+      "textSize": 1.3,
+      "disabled": "!cnc.idle && cnc.runState !== 'Jog'"
+    },
+    "xc_smoothXPlus": {
+      "bgColor": 7,
+      "text": "X+",
+      "icon": "system-uicons/chevron_right_circle.png",
+      "actions": [
+        {
+          "action": "startSmoothJog",
+          "arguments": [
+            "+",
+            "x"
+          ],
+          "modal": true
+        },
+        {
+          "action": "stopSmoothJog",
+          "arguments": [
+            "+",
+            "x"
+          ],
+          "event": "up"
+        }
+      ],
+      "textAlignment": "top left",
+      "textSize": 1.3,
+      "disabled": "!cnc.idle && cnc.runState !== 'Jog'"
+    },
+    "xc_smoothYMinus": {
+      "bgColor": 7,
+      "text": "Y-",
+      "icon": "system-uicons/chevron_down_circle.png",
+      "actions": [
+        {
+          "action": "startSmoothJog",
+          "arguments": [
+            "-",
+            "y"
+          ],
+          "modal": true
+        },
+        {
+          "action": "stopSmoothJog",
+          "arguments": [
+            "-",
+            "y"
+          ],
+          "event": "up"
+        }
+      ],
+      "textAlignment": "top left",
+      "textSize": 1.3,
+      "disabled": "!cnc.idle && cnc.runState !== 'Jog'"
+    },
+    "xc_smoothYPlus": {
+      "bgColor": 7,
+      "text": "Y+",
+      "icon": "system-uicons/chevron_up_circle.png",
+      "actions": [
+        {
+          "action": "startSmoothJog",
+          "arguments": [
+            "+",
+            "y"
+          ],
+          "modal": true
+        },
+        {
+          "action": "stopSmoothJog",
+          "arguments": [
+            "+",
+            "y"
+          ],
+          "event": "up"
+        }
+      ],
+      "textAlignment": "top left",
+      "textSize": 1.3,
+      "disabled": "!cnc.idle && cnc.runState !== 'Jog'"
+    },
+    "xc_smoothZMinus": {
+      "bgColor": 7,
+      "text": "Z-",
+      "icon": "system-uicons/push_down.png",
+      "actions": [
+        {
+          "action": "startSmoothJog",
+          "arguments": [
+            "-",
+            "z"
+          ],
+          "modal": true
+        },
+        {
+          "action": "stopSmoothJog",
+          "arguments": [
+            "-",
+            "z"
+          ],
+          "event": "up"
+        }
+      ],
+      "textAlignment": "top left",
+      "textSize": 1.3,
+      "disabled": "!cnc.idle && cnc.runState !== 'Jog'"
+    },
+    "xc_smoothZPlus": {
+      "bgColor": 7,
+      "text": "Z+",
+      "icon": "system-uicons/push_up.png",
+      "actions": [
+        {
+          "action": "startSmoothJog",
+          "arguments": [
+            "+",
+            "z"
+          ],
+          "modal": true
+        },
+        {
+          "action": "stopSmoothJog",
+          "arguments": [
+            "+",
+            "z"
+          ],
+          "event": "up"
+        }
+      ],
+      "textAlignment": "top left",
+      "textSize": 1.3,
+      "disabled": "!cnc.idle && cnc.runState !== 'Jog'"
+    },
+    "xc_speed": {
+      "bgColor": 7,
+      "text": "Speed\n{{ cnc.jogSpeed }}\n{{ cnc.distanceUnit }}/min",
+      "textSize": 1.2
+    },
+    "xc_speedDown": {
+      "bgColor": 7,
+      "icon": "system-uicons/minus.png",
+      "actions": [
+        {
+          "action": "jogSpeed",
+          "arguments": [
+            "-"
+          ]
+        }
+      ]
+    },
+    "xc_speedUp": {
+      "bgColor": 7,
+      "icon": "system-uicons/plus.png",
+      "actions": [
+        {
+          "action": "jogSpeed",
+          "arguments": [
+            "+"
+          ]
+        }
+      ]
+    },
+    "xc_spindleOff": {
+      "bgColor": "#ffffff",
+      "text": "ROUTER\nOFF\n\nhold = on",
+      "actions": [
+        {
+          "action": "gcode",
+          "arguments": [
+            "M3 S30000"
+          ],
+          "event": "hold"
+        }
+      ],
+      "textSize": 1.1,
+      "disabled": "!cnc.idle",
+      "if": "cnc.modal.spindle !== 'M3' && cnc.modal.spindle !== 'M4'"
+    },
+    "xc_spindleOn": {
+      "bgColor": 2,
+      "text": "ROUTER\nON\n\ntap = off",
+      "actions": [
+        {
+          "action": "gcode",
+          "arguments": [
+            "M5"
+          ]
+        }
+      ],
+      "textSize": 1.1,
+      "disabled": "cnc.running",
+      "if": "cnc.modal.spindle === 'M3' || cnc.modal.spindle === 'M4'"
+    },
+    "xc_state": {
+      "bgColor": 8,
+      "text": "{{ cnc.runState }}",
+      "textSize": 1.5
+    },
+    "xc_step": {
+      "bgColor": 7,
+      "text": "Step\n{{ cnc.jogDistance }} {{ cnc.distanceUnit }}",
+      "textSize": 1.3
+    },
+    "xc_stepDown": {
+      "bgColor": 7,
+      "icon": "system-uicons/minus.png",
+      "actions": [
+        {
+          "action": "jogDistance",
+          "arguments": [
+            "-"
+          ]
+        }
+      ]
+    },
+    "xc_stepUp": {
+      "bgColor": 7,
+      "icon": "system-uicons/plus.png",
+      "actions": [
+        {
+          "action": "jogDistance",
+          "arguments": [
+            "+"
+          ]
+        }
+      ]
+    },
+    "xc_stop": {
+      "bgColor": 2,
+      "text": "\u25a0  STOP\npause first, then hold",
+      "actions": [
+        {
+          "action": "stop",
+          "event": "hold"
+        }
+      ],
+      "textSize": 1.3,
+      "columns": 2,
+      "disabled": "!cnc.paused"
+    },
+    "xc_time": {
+      "bgColor": 8,
+      "text": "Elapsed  {{ cnc.elapsedTimeText }}\nLeft     {{ cnc.remainingTimeText }}",
+      "columns": 2,
+      "textAlignment": "left",
+      "textSize": 1.2,
+      "if": "!cnc.idle || cnc.elapsedTime"
+    },
+    "xc_timeIdle": {
+      "bgColor": 8,
+      "text": "{{ gcode.name ? 'Ready' : '' }}",
+      "columns": 2,
+      "if": "cnc.idle && !cnc.elapsedTime"
+    },
+    "xc_toDash": {
+      "bgColor": 4,
+      "text": "\u25c0\nFILES\n& RUN",
+      "actions": [
+        {
+          "action": "swapScene",
+          "arguments": [
+            "home"
+          ],
+          "event": "up"
+        }
+      ],
+      "textSize": 1.2
+    },
+    "xc_toMove": {
+      "bgColor": 5,
+      "text": "MOVE\nZERO\nPROBE\n\u25b6",
+      "actions": [
+        {
+          "action": "swapScene",
+          "arguments": [
+            "move"
+          ],
+          "event": "up"
+        }
+      ],
+      "textSize": 1.2
+    },
+    "xc_unitsIn": {
+      "bgColor": 3,
+      "text": "UNITS\nINCH\n\ntap = mm",
+      "actions": [
+        {
+          "action": "gcode",
+          "arguments": [
+            "G21"
+          ]
+        }
+      ],
+      "textSize": 1.1,
+      "disabled": "!cnc.idle",
+      "if": "cnc.modal.units === 'G20'"
+    },
+    "xc_unitsMm": {
+      "bgColor": 1,
+      "text": "UNITS\nmm\n\ntap = inch",
+      "actions": [
+        {
+          "action": "gcode",
+          "arguments": [
+            "G20"
+          ]
+        }
+      ],
+      "textSize": 1.1,
+      "disabled": "!cnc.idle",
+      "if": "cnc.modal.units !== 'G20'"
+    },
+    "xc_zeroX": {
+      "bgColor": 6,
+      "text": "ZERO X",
+      "actions": [
+        {
+          "action": "gcode",
+          "arguments": [
+            "G10 L20 P0 X0"
+          ]
+        }
+      ],
+      "textSize": 1.3,
+      "disabled": "!cnc.idle"
+    },
+    "xc_zeroY": {
+      "bgColor": 6,
+      "text": "ZERO Y",
+      "actions": [
+        {
+          "action": "gcode",
+          "arguments": [
+            "G10 L20 P0 Y0"
+          ]
+        }
+      ],
+      "textSize": 1.3,
+      "disabled": "!cnc.idle"
+    },
+    "xc_zeroZ": {
+      "bgColor": 6,
+      "text": "ZERO Z",
+      "actions": [
+        {
+          "action": "gcode",
+          "arguments": [
+            "G10 L20 P0 Z0"
+          ]
+        }
+      ],
+      "textSize": 1.3,
+      "disabled": "!cnc.idle"
+    }
+  }
+}
