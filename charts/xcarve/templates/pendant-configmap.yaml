@@ -1,0 +1,11 @@
+{{- if and .Values.cncjs.enabled .Values.cncjs.pendant.enabled .Values.cncjs.pendant.config }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "xcarve.fullname" . }}-pendant
+  labels:
+    {{- include "xcarve.cncjs.labels" . | nindent 4 }}
+data:
+  config.json: |
+    {{- .Values.cncjs.pendant.config | toPrettyJson | nindent 4 }}
+{{- end }}

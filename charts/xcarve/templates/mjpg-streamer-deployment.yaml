@@ -25,7 +25,24 @@ spec:
           securityContext:
             privileged: true
           {{- end }}
+          # Wait for the camera, then point the image at the real device node.
+          # Host /dev is mounted read-only, so a missing or unplugged camera
+          # never creates anything on the host; the pod just waits and retries.
+          command:
+            - sh
+            - -c
+            - |
+              link="/host-dev${CAMERA_LINK#/dev}"
+              until [ -c "$(readlink -f "$link")" ]; do
+                echo "Waiting for camera $CAMERA_LINK"
+                sleep 5
+              done
+              export ENV_CAMERA="$(readlink -f "$link")"
+              echo "Using camera $CAMERA_LINK -> $ENV_CAMERA"
+              exec /mjpg-streamer/mjpg-streamer-experimental/docker-start.sh
           env:
+            - name: CAMERA_LINK
+              value: {{ .Values.mjpgStreamer.device | quote }}
             - name: ENV_RESOLUTION
               value: {{ .Values.mjpgStreamer.resolution | quote }}
             - name: ENV_FPS
@@ -35,16 +52,18 @@ spec:
               containerPort: 8080
               protocol: TCP
           volumeMounts:
-            - name: dev-video
-              mountPath: {{ .Values.mjpgStreamer.device }}
+            - name: host-dev
+              mountPath: /host-dev
+              readOnly: true
           {{- with .Values.mjpgStreamer.resources }}
           resources:
             {{- toYaml . | nindent 12 }}
           {{- end }}
       volumes:
-        - name: dev-video
+        - name: host-dev
           hostPath:
-            path: {{ .Values.mjpgStreamer.device }}
+            path: /dev
+            type: Directory
       {{- with .Values.mjpgStreamer.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}

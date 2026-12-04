@@ -18,12 +18,53 @@ cncjs:
     type: LoadBalancer
     port: 8000
 
-  # Persistent storage for CNCjs config
+  # Persistent storage, mounted at /root/.cncjs. When enabled, CNCjs runs with
+  # --config /root/.cncjs/.cncrc so settings, macros and commands survive
+  # restarts (the image's default ~/.cncrc is not on the volume).
   persistence:
     enabled: true
     size: 1Gi
     storageClass: ""
     accessMode: ReadWriteOnce
+
+  # Directory CNCjs lists G-code files from (the "Watch Folder", which the
+  # pendant can load files from). Lives on the persistence volume. Empty disables.
+  watchDirectory: /root/.cncjs/gcode
+
+  # Tablet/phone pendant: cncjs-pendant-streamdeck (web mode), served by CNCjs
+  # at http://<host>:<port><route>/  (e.g. http://192.168.100.4:8000/pendant/).
+  # Layout editor: <route>/editor.html. Docs: https://billiam.github.io/cncjs-pendant-streamdeck
+  # Open the main CNCjs UI once on the tablet first: the pendant reuses its login token.
+  pendant:
+    enabled: true
+    route: /pendant
+    # Release tag of https://github.com/Billiam/cncjs-pendant-streamdeck
+    version: "1.2.0"
+    # Override with a zip URL laid out like the release zip
+    url: ""
+    # Merged over the "cncjs" section of config.json. "port" defaults to
+    # cncjs.device. socketAddress must be reachable from the tablet's browser
+    # (the pendant opens ws://<socketAddress>:<socketPort>/ directly).
+    connection:
+      socketAddress: 192.168.100.4
+      socketPort: 8000
+      secure: false
+      controllerType: Grbl
+      baudRate: 115200
+    # Full config.json (buttons, scenes, ui, ...) as YAML. Empty uses the
+    # release's config.example.json. Build one in the editor, export it, and
+    # paste it here (converted to YAML, or as-is: JSON is valid YAML).
+    config: {}
+
+  # Extra command-line arguments for CNCjs, e.g. ["--mount", "/widget:/path/to/widget"]
+  extraArgs: []
+
+  # Image for the init container that fetches the pendant and creates the
+  # watch directory
+  initImage:
+    repository: docker.io/library/alpine
+    tag: "3.22"
+    pullPolicy: IfNotPresent
 
   resources: {}
   nodeSelector: {}
@@ -31,14 +72,18 @@ cncjs:
 
 # MJPG-Streamer - Webcam streaming
 mjpgStreamer:
-  enabled: true
+  # Disabled 2026-12-04: the Logitech 046d:0809 failed on the USB hub (and
+  # reset the Arduino with it). Re-enable after replacing it, updating device.
+  enabled: false
   image:
     repository: docker.io/badsmoke/mjpg-streamer
     tag: latest
     pullPolicy: Always
 
-  # Video device for camera
-  device: /dev/video0
+  # Camera device on the host (must be under /dev). The pod waits until it
+  # exists. Use a stable udev link: /dev/videoN numbers can shift.
+  # Find it with: ls -l /dev/v4l/by-id/  (pick the "-video-index0" entry)
+  device: /dev/v4l/by-id/usb-046d_0809_CED71F65-video-index0
 
   # Privileged mode required for device access
   privileged: true

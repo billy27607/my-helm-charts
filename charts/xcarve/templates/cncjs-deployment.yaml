@@ -1,4 +1,8 @@
 {{- if .Values.cncjs.enabled }}
+{{- $dataDir := "/root/.cncjs" }}
+{{- $pendant := .Values.cncjs.pendant }}
+{{- $pendantUrl := $pendant.url | default (printf "https://github.com/Billiam/cncjs-pendant-streamdeck/releases/download/%s/cncjs-pendant-streamdeck.zip" $pendant.version) }}
+{{- $connection := merge (dict) $pendant.connection (dict "port" .Values.cncjs.device) }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -16,11 +20,93 @@ spec:
     metadata:
       labels:
         {{- include "xcarve.cncjs.selectorLabels" . | nindent 8 }}
+      annotations:
+        # Roll the pod when the pendant source or config changes
+        checksum/pendant: {{ list $pendant $pendantUrl $connection | toJson | sha256sum | trunc 16 }}
     spec:
+      {{- if or $pendant.enabled .Values.cncjs.watchDirectory }}
+      initContainers:
+        - name: prepare
+          image: "{{ .Values.cncjs.initImage.repository }}:{{ .Values.cncjs.initImage.tag }}"
+          imagePullPolicy: {{ .Values.cncjs.initImage.pullPolicy }}
+          command:
+            - sh
+            - -ec
+            - |
+              {{- if .Values.cncjs.watchDirectory }}
+              mkdir -p {{ .Values.cncjs.watchDirectory | quote }}
+              {{- end }}
+              {{- if $pendant.enabled }}
+              echo "Fetching pendant from $PENDANT_URL"
+              wget -qO /tmp/pendant.zip "$PENDANT_URL"
+              mkdir /tmp/pendant
+              unzip -q /tmp/pendant.zip -d /tmp/pendant
+              cp -a /tmp/pendant/*/. /pendant/
+              test -f /pendant/index.html
+              {{- end }}
+          env:
+            - name: PENDANT_URL
+              value: {{ $pendantUrl | quote }}
+          volumeMounts:
+            - name: cncjs-data
+              mountPath: {{ $dataDir }}
+            {{- if $pendant.enabled }}
+            - name: pendant
+              mountPath: /pendant
+            {{- end }}
+        {{- if $pendant.enabled }}
+        # Write config.json: the chart's config (or the release's example),
+        # with the cncjs connection settings applied on top
+        - name: pendant-config
+          image: "{{ .Values.cncjs.image.repository }}:{{ .Values.cncjs.image.tag }}"
+          imagePullPolicy: {{ .Values.cncjs.image.pullPolicy }}
+          command:
+            - node
+            - -e
+            - |
+              const fs = require('fs');
+              const custom = '/pendant-config/config.json';
+              const base = fs.existsSync(custom) ? custom : '/pendant/config.example.json';
+              const config = JSON.parse(fs.readFileSync(base, 'utf8'));
+              config.cncjs = Object.assign({}, config.cncjs, JSON.parse(process.env.CONNECTION));
+              fs.writeFileSync('/pendant/config.json', JSON.stringify(config, null, 2));
+              console.log('Wrote config.json from ' + base + ', cncjs:', JSON.stringify(config.cncjs));
+          env:
+            - name: CONNECTION
+              value: {{ $connection | toJson | quote }}
+          volumeMounts:
+            - name: pendant
+              mountPath: /pendant
+            {{- if $pendant.config }}
+            - name: pendant-config
+              mountPath: /pendant-config
+              readOnly: true
+            {{- end }}
+        {{- end }}
+      {{- end }}
       containers:
         - name: cncjs
           image: "{{ .Values.cncjs.image.repository }}:{{ .Values.cncjs.image.tag }}"
           imagePullPolicy: {{ .Values.cncjs.image.pullPolicy }}
+          {{- if or .Values.cncjs.persistence.enabled .Values.cncjs.watchDirectory $pendant.enabled .Values.cncjs.extraArgs }}
+          args:
+            {{- if .Values.cncjs.persistence.enabled }}
+            # Keep settings (macros, commands, secret) on the PVC
+            - --config
+            - {{ $dataDir }}/.cncrc
+            {{- end }}
+            {{- with .Values.cncjs.watchDirectory }}
+            - --watch-directory
+            - {{ . | quote }}
+            {{- end }}
+            {{- if $pendant.enabled }}
+            - --mount
+            - {{ printf "%s:/opt/pendant" $pendant.route | quote }}
+            {{- end }}
+            {{- with .Values.cncjs.extraArgs }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          {{- end }}
           {{- if .Values.cncjs.privileged }}
           securityContext:
             privileged: true
@@ -30,9 +116,12 @@ spec:
               containerPort: 8000
               protocol: TCP
           volumeMounts:
-            {{- if .Values.cncjs.persistence.enabled }}
             - name: cncjs-data
-              mountPath: /root/.cncjs
+              mountPath: {{ $dataDir }}
+            {{- if $pendant.enabled }}
+            - name: pendant
+              mountPath: /opt/pendant
+              readOnly: true
             {{- end }}
             - name: dev-tty
               mountPath: {{ .Values.cncjs.device }}
@@ -41,10 +130,21 @@ spec:
             {{- toYaml . | nindent 12 }}
           {{- end }}
       volumes:
-        {{- if .Values.cncjs.persistence.enabled }}
         - name: cncjs-data
+          {{- if .Values.cncjs.persistence.enabled }}
           persistentVolumeClaim:
             claimName: {{ include "xcarve.fullname" . }}-cncjs
+          {{- else }}
+          emptyDir: {}
+          {{- end }}
+        {{- if $pendant.enabled }}
+        - name: pendant
+          emptyDir: {}
+        {{- if $pendant.config }}
+        - name: pendant-config
+          configMap:
+            name: {{ include "xcarve.fullname" . }}-pendant
+        {{- end }}
         {{- end }}
         - name: dev-tty
           hostPath:
