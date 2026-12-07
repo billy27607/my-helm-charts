@@ -32,7 +32,7 @@ cncjs:
   watchDirectory: /root/.cncjs/gcode
 
   # Tablet/phone pendant: cncjs-pendant-streamdeck (web mode), served by CNCjs
-  # at http://<host>:<port><route>/  (e.g. http://192.168.100.4:8000/pendant/).
+  # at http://<host>:<port><route>/  (e.g. http://xcarve.baezw.com:8000/pendant/).
   # Layout editor: <route>/editor.html. Docs: https://billiam.github.io/cncjs-pendant-streamdeck
   # Open the main CNCjs UI once on the tablet first: the pendant reuses its login token.
   pendant:
@@ -44,9 +44,12 @@ cncjs:
     url: ""
     # Merged over the "cncjs" section of config.json. "port" defaults to
     # cncjs.device. socketAddress must be reachable from the tablet's browser
-    # (the pendant opens ws://<socketAddress>:<socketPort>/ directly).
+    # (the pendant opens ws://<socketAddress>:<socketPort>/ directly), and it
+    # must be the name the pendant page is opened with: CNCjs sends no CORS
+    # headers, so from any other name the file list (LOAD) silently fails.
+    # Open the pendant at http://xcarve.baezw.com:8000/pendant/.
     connection:
-      socketAddress: 192.168.100.4
+      socketAddress: xcarve.baezw.com
       socketPort: 8000
       secure: false
       controllerType: Grbl

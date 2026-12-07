@@ -2,7 +2,7 @@ apiVersion: v2
 name: xcarve
 description: A Helm chart for X-Carve CNC machine with CNCjs controller and MJPG-Streamer webcam
 type: application
-version: 0.7.2
+version: 0.7.3
 appVersion: "latest"
 keywords:
   - cnc
