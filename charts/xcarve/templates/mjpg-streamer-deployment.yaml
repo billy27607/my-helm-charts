@@ -34,7 +34,9 @@ spec:
             - -c
             - |
               {{- include "xcarve.mjpgStreamer.findCamera" . | nindent 14 }}
-              exec ffmpeg -hide_banner -loglevel warning \
+              # -y: the frame from a previous run survives a container
+              # restart; without it ffmpeg asks to overwrite and exits.
+              exec ffmpeg -hide_banner -loglevel warning -nostdin -y \
                 -f v4l2 -input_format mjpeg -video_size "$RESOLUTION" -framerate "$FPS" -i "$node" \
                 -vf "$FILTER" -q:v "$QUALITY" \
                 -f image2 -update 1 /frames/frame.jpg
