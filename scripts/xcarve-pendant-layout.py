@@ -249,9 +249,11 @@ def buttons():
                        "actions": [act("navigate", "currentGcode", event="up")],
                        "if": "gcode.name"},
         "xc_noFile": btn(NAVY, "G-code preview", columns=2, rows=2, textSize=0.9, **{"if": "!gcode.name"}),
-        "xc_load": btn(ORANGE, "LOAD\nFILE\n\nhold =\nrefresh", textSize=1.1,
-                       actions=[act("navigate", "gcodeList", event="up"),
-                                act("refreshWatchFolder", event="hold")]),
+        # The pendant caches the file list after its first fetch, so files
+        # added later (e.g. over the SMB share) only appear after a refresh:
+        # refresh on every tap. It reopens at the top of the watch folder.
+        "xc_load": btn(ORANGE, "LOAD\nFILE", textSize=1.3,
+                       actions=[act("refreshWatchFolder", event="up")]),
         "xc_time": btn(NAVY, "Elapsed  {{ cnc.elapsedTimeText }}\nLeft     {{ cnc.remainingTimeText }}",
                        columns=2, textAlignment="left", textSize=1.2,
                        **{"if": "!cnc.idle || cnc.elapsedTime"}),

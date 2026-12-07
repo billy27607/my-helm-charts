@@ -1348,21 +1348,14 @@
     },
     "xc_load": {
       "bgColor": 3,
-      "text": "LOAD\nFILE\n\nhold =\nrefresh",
+      "text": "LOAD\nFILE",
       "actions": [
         {
-          "action": "navigate",
-          "arguments": [
-            "gcodeList"
-          ],
-          "event": "up"
-        },
-        {
           "action": "refreshWatchFolder",
-          "event": "hold"
+          "event": "up"
         }
       ],
-      "textSize": 1.1
+      "textSize": 1.3
     },
     "xc_modeSmooth": {
       "bgColor": 3,
