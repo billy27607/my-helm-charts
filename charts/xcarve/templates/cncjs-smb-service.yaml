@@ -1,0 +1,17 @@
+{{- if and .Values.cncjs.enabled .Values.cncjs.smb.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "xcarve.fullname" . }}-smb
+  labels:
+    {{- include "xcarve.cncjs.labels" . | nindent 4 }}
+spec:
+  type: {{ .Values.cncjs.smb.service.type }}
+  ports:
+    - port: {{ .Values.cncjs.smb.service.port }}
+      targetPort: smb
+      protocol: TCP
+      name: smb
+  selector:
+    {{- include "xcarve.cncjs.selectorLabels" . | nindent 4 }}
+{{- end }}

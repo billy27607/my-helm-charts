@@ -4,6 +4,14 @@
 {{- $pendantUrl := $pendant.url | default (printf "https://github.com/Billiam/cncjs-pendant-streamdeck/releases/download/%s/cncjs-pendant-streamdeck.zip" $pendant.version) }}
 {{- $connection := merge (dict) $pendant.connection (dict "port" .Values.cncjs.device) }}
 {{- $pendantConfig := include "xcarve.pendantConfig" . }}
+{{- $smb := .Values.cncjs.smb }}
+{{- $smbSubPath := "" }}
+{{- if $smb.enabled }}
+{{- $smbSubPath = trimPrefix (printf "%s/" $dataDir) (.Values.cncjs.watchDirectory | default "" | trimSuffix "/") }}
+{{- if or (not .Values.cncjs.persistence.enabled) (not (hasPrefix (printf "%s/" $dataDir) (.Values.cncjs.watchDirectory | default ""))) (eq $smbSubPath "") }}
+{{- fail (printf "cncjs.smb needs cncjs.persistence.enabled and a watchDirectory under %s/" $dataDir) }}
+{{- end }}
+{{- end }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -130,6 +138,47 @@ spec:
           resources:
             {{- toYaml . | nindent 12 }}
           {{- end }}
+        {{- if $smb.enabled }}
+        # Guest, read-write SMB share of the watch directory. Writes are
+        # forced to root so CNCjs and the share see the same owner.
+        - name: smb
+          image: "{{ $smb.image.repository }}:{{ $smb.image.tag }}"
+          imagePullPolicy: {{ $smb.image.pullPolicy }}
+          env:
+            - name: SAMBA_CONF_MAP_TO_GUEST
+              value: Bad User
+            - name: SAMBA_GLOBAL_STANZA
+              value: "server min protocol = SMB2_10; disable netbios = yes; smb ports = 445"
+            - name: SAMBA_VOLUME_CONFIG_{{ $smb.shareName | replace "-" "_" }}
+              value: >-
+                [{{ $smb.shareName }}]; path = /shares/{{ $smb.shareName }}; browseable = yes;
+                read only = no; guest ok = yes; guest only = yes;
+                force user = root; force group = root;
+                create mask = 0644; directory mask = 0755;
+                veto files = /.DS_Store/; delete veto files = yes
+            - name: NETBIOS_DISABLE
+              value: "true"
+            - name: AVAHI_DISABLE
+              value: "true"
+            - name: WSDD2_DISABLE
+              value: "true"
+          ports:
+            - name: smb
+              containerPort: 445
+              protocol: TCP
+          readinessProbe:
+            tcpSocket:
+              port: smb
+            periodSeconds: 10
+          volumeMounts:
+            - name: cncjs-data
+              mountPath: /shares/{{ $smb.shareName }}
+              subPath: {{ $smbSubPath }}
+          {{- with $smb.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+        {{- end }}
       volumes:
         - name: cncjs-data
           {{- if .Values.cncjs.persistence.enabled }}
