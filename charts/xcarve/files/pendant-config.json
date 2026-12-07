@@ -1369,7 +1369,7 @@
         {
           "action": "gcode",
           "arguments": [
-            "; Probe X with the touch plate (19.15 mm) against the left side of the stock,\n; 1/8\" bit (3.175 mm). Bit below the top of the plate, within 20 mm of it, clip on.\n%UNITS=modal.units\n%DIST=modal.distance\nG21 G91\nG38.2 X20 F150\nG0 X-2\nG38.2 X5 F25\nG10 L20 P0 X-20.7375\nG0 X-5\n[UNITS] [DIST]\n"
+            "; Probe X with the touch plate (19.13 mm) against the left side of the stock,\n; 1/8\" bit (3.175 mm). Bit below the top of the plate, within 20 mm of it, clip on.\n%UNITS=modal.units\n%DIST=modal.distance\nG21 G91\nG38.2 X20 F150\nG0 X-2\nG38.2 X5 F25\nG10 L20 P0 X-20.7175\nG0 X-5\n[UNITS] [DIST]\n"
           ],
           "event": "hold"
         }
@@ -1385,7 +1385,7 @@
         {
           "action": "gcode",
           "arguments": [
-            "; Probe X with the touch plate (19.15 mm) against the left side of the stock,\n; 1/4\" bit (6.35 mm). Bit below the top of the plate, within 20 mm of it, clip on.\n%UNITS=modal.units\n%DIST=modal.distance\nG21 G91\nG38.2 X20 F150\nG0 X-2\nG38.2 X5 F25\nG10 L20 P0 X-22.325\nG0 X-5\n[UNITS] [DIST]\n"
+            "; Probe X with the touch plate (19.13 mm) against the left side of the stock,\n; 1/4\" bit (6.35 mm). Bit below the top of the plate, within 20 mm of it, clip on.\n%UNITS=modal.units\n%DIST=modal.distance\nG21 G91\nG38.2 X20 F150\nG0 X-2\nG38.2 X5 F25\nG10 L20 P0 X-22.305\nG0 X-5\n[UNITS] [DIST]\n"
           ],
           "event": "hold"
         }
@@ -1401,7 +1401,7 @@
         {
           "action": "gcode",
           "arguments": [
-            "; Probe X with the touch plate (19.15 mm) against the left side of the stock,\n; 1/16\" bit (1.5875 mm). Bit below the top of the plate, within 20 mm of it, clip on.\n%UNITS=modal.units\n%DIST=modal.distance\nG21 G91\nG38.2 X20 F150\nG0 X-2\nG38.2 X5 F25\nG10 L20 P0 X-19.9437\nG0 X-5\n[UNITS] [DIST]\n"
+            "; Probe X with the touch plate (19.13 mm) against the left side of the stock,\n; 1/16\" bit (1.5875 mm). Bit below the top of the plate, within 20 mm of it, clip on.\n%UNITS=modal.units\n%DIST=modal.distance\nG21 G91\nG38.2 X20 F150\nG0 X-2\nG38.2 X5 F25\nG10 L20 P0 X-19.9237\nG0 X-5\n[UNITS] [DIST]\n"
           ],
           "event": "hold"
         }
@@ -1417,7 +1417,7 @@
         {
           "action": "gcode",
           "arguments": [
-            "; Probe X with the touch plate (19.15 mm) against the left side of the stock,\n; 3 mm bit (3.0 mm). Bit below the top of the plate, within 20 mm of it, clip on.\n%UNITS=modal.units\n%DIST=modal.distance\nG21 G91\nG38.2 X20 F150\nG0 X-2\nG38.2 X5 F25\nG10 L20 P0 X-20.65\nG0 X-5\n[UNITS] [DIST]\n"
+            "; Probe X with the touch plate (19.13 mm) against the left side of the stock,\n; 3 mm bit (3.0 mm). Bit below the top of the plate, within 20 mm of it, clip on.\n%UNITS=modal.units\n%DIST=modal.distance\nG21 G91\nG38.2 X20 F150\nG0 X-2\nG38.2 X5 F25\nG10 L20 P0 X-20.63\nG0 X-5\n[UNITS] [DIST]\n"
           ],
           "event": "hold"
         }
@@ -1433,7 +1433,7 @@
         {
           "action": "gcode",
           "arguments": [
-            "; Probe X with the touch plate (19.15 mm) against the left side of the stock,\n; 6 mm bit (6.0 mm). Bit below the top of the plate, within 20 mm of it, clip on.\n%UNITS=modal.units\n%DIST=modal.distance\nG21 G91\nG38.2 X20 F150\nG0 X-2\nG38.2 X5 F25\nG10 L20 P0 X-22.15\nG0 X-5\n[UNITS] [DIST]\n"
+            "; Probe X with the touch plate (19.13 mm) against the left side of the stock,\n; 6 mm bit (6.0 mm). Bit below the top of the plate, within 20 mm of it, clip on.\n%UNITS=modal.units\n%DIST=modal.distance\nG21 G91\nG38.2 X20 F150\nG0 X-2\nG38.2 X5 F25\nG10 L20 P0 X-22.13\nG0 X-5\n[UNITS] [DIST]\n"
           ],
           "event": "hold"
         }
@@ -1449,7 +1449,7 @@
         {
           "action": "gcode",
           "arguments": [
-            "; Probe Y with the touch plate (19.15 mm) against the front side of the stock,\n; 1/8\" bit (3.175 mm). Bit below the top of the plate, within 20 mm of it, clip on.\n%UNITS=modal.units\n%DIST=modal.distance\nG21 G91\nG38.2 Y20 F150\nG0 Y-2\nG38.2 Y5 F25\nG10 L20 P0 Y-20.7375\nG0 Y-5\n[UNITS] [DIST]\n"
+            "; Probe Y with the touch plate (19.13 mm) against the front side of the stock,\n; 1/8\" bit (3.175 mm). Bit below the top of the plate, within 20 mm of it, clip on.\n%UNITS=modal.units\n%DIST=modal.distance\nG21 G91\nG38.2 Y20 F150\nG0 Y-2\nG38.2 Y5 F25\nG10 L20 P0 Y-20.7175\nG0 Y-5\n[UNITS] [DIST]\n"
           ],
           "event": "hold"
         }
@@ -1465,7 +1465,7 @@
         {
           "action": "gcode",
           "arguments": [
-            "; Probe Y with the touch plate (19.15 mm) against the front side of the stock,\n; 1/4\" bit (6.35 mm). Bit below the top of the plate, within 20 mm of it, clip on.\n%UNITS=modal.units\n%DIST=modal.distance\nG21 G91\nG38.2 Y20 F150\nG0 Y-2\nG38.2 Y5 F25\nG10 L20 P0 Y-22.325\nG0 Y-5\n[UNITS] [DIST]\n"
+            "; Probe Y with the touch plate (19.13 mm) against the front side of the stock,\n; 1/4\" bit (6.35 mm). Bit below the top of the plate, within 20 mm of it, clip on.\n%UNITS=modal.units\n%DIST=modal.distance\nG21 G91\nG38.2 Y20 F150\nG0 Y-2\nG38.2 Y5 F25\nG10 L20 P0 Y-22.305\nG0 Y-5\n[UNITS] [DIST]\n"
           ],
           "event": "hold"
         }
@@ -1481,7 +1481,7 @@
         {
           "action": "gcode",
           "arguments": [
-            "; Probe Y with the touch plate (19.15 mm) against the front side of the stock,\n; 1/16\" bit (1.5875 mm). Bit below the top of the plate, within 20 mm of it, clip on.\n%UNITS=modal.units\n%DIST=modal.distance\nG21 G91\nG38.2 Y20 F150\nG0 Y-2\nG38.2 Y5 F25\nG10 L20 P0 Y-19.9437\nG0 Y-5\n[UNITS] [DIST]\n"
+            "; Probe Y with the touch plate (19.13 mm) against the front side of the stock,\n; 1/16\" bit (1.5875 mm). Bit below the top of the plate, within 20 mm of it, clip on.\n%UNITS=modal.units\n%DIST=modal.distance\nG21 G91\nG38.2 Y20 F150\nG0 Y-2\nG38.2 Y5 F25\nG10 L20 P0 Y-19.9237\nG0 Y-5\n[UNITS] [DIST]\n"
           ],
           "event": "hold"
         }
@@ -1497,7 +1497,7 @@
         {
           "action": "gcode",
           "arguments": [
-            "; Probe Y with the touch plate (19.15 mm) against the front side of the stock,\n; 3 mm bit (3.0 mm). Bit below the top of the plate, within 20 mm of it, clip on.\n%UNITS=modal.units\n%DIST=modal.distance\nG21 G91\nG38.2 Y20 F150\nG0 Y-2\nG38.2 Y5 F25\nG10 L20 P0 Y-20.65\nG0 Y-5\n[UNITS] [DIST]\n"
+            "; Probe Y with the touch plate (19.13 mm) against the front side of the stock,\n; 3 mm bit (3.0 mm). Bit below the top of the plate, within 20 mm of it, clip on.\n%UNITS=modal.units\n%DIST=modal.distance\nG21 G91\nG38.2 Y20 F150\nG0 Y-2\nG38.2 Y5 F25\nG10 L20 P0 Y-20.63\nG0 Y-5\n[UNITS] [DIST]\n"
           ],
           "event": "hold"
         }
@@ -1513,7 +1513,7 @@
         {
           "action": "gcode",
           "arguments": [
-            "; Probe Y with the touch plate (19.15 mm) against the front side of the stock,\n; 6 mm bit (6.0 mm). Bit below the top of the plate, within 20 mm of it, clip on.\n%UNITS=modal.units\n%DIST=modal.distance\nG21 G91\nG38.2 Y20 F150\nG0 Y-2\nG38.2 Y5 F25\nG10 L20 P0 Y-22.15\nG0 Y-5\n[UNITS] [DIST]\n"
+            "; Probe Y with the touch plate (19.13 mm) against the front side of the stock,\n; 6 mm bit (6.0 mm). Bit below the top of the plate, within 20 mm of it, clip on.\n%UNITS=modal.units\n%DIST=modal.distance\nG21 G91\nG38.2 Y20 F150\nG0 Y-2\nG38.2 Y5 F25\nG10 L20 P0 Y-22.13\nG0 Y-5\n[UNITS] [DIST]\n"
           ],
           "event": "hold"
         }
@@ -1529,7 +1529,7 @@
         {
           "action": "gcode",
           "arguments": [
-            "; Probe Z with the touch plate (19.15 mm thick).\n; Put the plate under the bit and the clip on the bit first.\n%UNITS=modal.units\n%DIST=modal.distance\nG21 G91\nG38.2 Z-50 F150\nG0 Z2\nG38.2 Z-5 F25\nG10 L20 P0 Z19.15\nG0 Z5\n[UNITS] [DIST]\n"
+            "; Probe Z with the touch plate (19.13 mm thick).\n; Put the plate under the bit and the clip on the bit first.\n%UNITS=modal.units\n%DIST=modal.distance\nG21 G91\nG38.2 Z-50 F150\nG0 Z2\nG38.2 Z-5 F25\nG10 L20 P0 Z19.13\nG0 Z5\n[UNITS] [DIST]\n"
           ],
           "event": "hold"
         }

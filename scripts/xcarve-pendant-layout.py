@@ -24,7 +24,7 @@ COLUMNS, ROWS = 7, 5
 DARK, GREY, RED, ORANGE, GREEN, BLUE, PINK, TEAL, NAVY = range(9)
 WHITE = "#ffffff"
 
-PLATE_MM = 19.15  # Z touch plate thickness (0.754 in)
+PLATE_MM = 19.13  # Z touch plate thickness (0.753 in), measured
 # Machine Z (G53, mm) to retract to before XY moves: just below the Z
 # homing switch. X-Carve homes Z to the top, so machine Z is negative below;
 # homing leaves Z at -$27 (pull-off, 1 mm), so -1.5 almost never lowers Z.
