@@ -24,7 +24,18 @@ COLUMNS, ROWS = 7, 5
 DARK, GREY, RED, ORANGE, GREEN, BLUE, PINK, TEAL, NAVY = range(9)
 WHITE = "#ffffff"
 
-PLATE_MM = 19.13  # Z touch plate thickness (0.753 in), measured
+PLATE_MM = 19.13  # Z touch plate thickness (0.753 in), measured: the default
+# The plate can be changed on the pendant (hold the BIT tile). The value lives
+# in CNCjs's in-memory `global` object, so it is back to PLATE_MM after CNCjs
+# restarts; values outside this range (typos, 0, blank) also use PLATE_MM.
+PLATE_MIN_MM, PLATE_MAX_MM = 5, 50
+PLATE_LINE = (f"%PLATE=global.plate >= {PLATE_MIN_MM} && global.plate <= {PLATE_MAX_MM}"
+              f" ? global.plate : {PLATE_MM}")
+# The pendant cannot put a typed number into G-code, but its enterWcs action
+# sends `G10 L20 P1 <argument><typed value>`. With this argument the G10 line
+# has no axis word, so Grbl rejects it (error:26, harmless outside a job) and
+# the next line stores the value: %global.plate=<typed value>.
+PLATE_ENTRY_ARG = "\n%global.plate="
 # Machine Z (G53, mm) to retract to before XY moves: just below the Z
 # homing switch. X-Carve homes Z to the top, so machine Z is negative below;
 # homing leaves Z at -$27 (pull-off, 1 mm), so -1.5 almost never lowers Z.
@@ -36,15 +47,16 @@ SAFE_Z_MACHINE_MM = -1.5
 # "gcode" actions: the pendant's "macro" action does not reach the machine
 # with CNCjs 1.14.)
 MACROS = {
-    "Pendant: Probe Z": f"""; Probe Z with the touch plate ({PLATE_MM} mm thick).
+    "Pendant: Probe Z": f"""; Probe Z with the touch plate (set on the pendant, default {PLATE_MM} mm).
 ; Put the plate under the bit and the clip on the bit first.
+{PLATE_LINE}
 %UNITS=modal.units
 %DIST=modal.distance
 G21 G91
 G38.2 Z-50 F150
 G0 Z2
 G38.2 Z-5 F25
-G10 L20 P0 Z{PLATE_MM}
+G10 L20 P0 Z[PLATE]
 G0 Z5
 [UNITS] [DIST]
 """,
@@ -81,17 +93,18 @@ def probe_xy_gcode(axis, label, dia):
     # Front-left corner: the plate is held flat against the left (X) or front
     # (Y) side of the stock and the bit probes toward it in +X / +Y. The stock
     # edge is then one plate thickness plus the bit radius past the contact.
-    offset = round(PLATE_MM + dia / 2, 4)
+    radius = round(dia / 2, 5)
     side = "left" if axis == "X" else "front"
-    return f"""; Probe {axis} with the touch plate ({PLATE_MM} mm) against the {side} side of the stock,
+    return f"""; Probe {axis} with the touch plate (default {PLATE_MM} mm) against the {side} side of the stock,
 ; {label} bit ({dia} mm). Bit below the top of the plate, within {PROBE_XY_SEARCH_MM} mm of it, clip on.
+{PLATE_LINE}
 %UNITS=modal.units
 %DIST=modal.distance
 G21 G91
 G38.2 {axis}{PROBE_XY_SEARCH_MM} F150
 G0 {axis}-2
 G38.2 {axis}5 F25
-G10 L20 P0 {axis}-{offset}
+G10 L20 P0 {axis}-[PLATE + {radius}]
 G0 {axis}-5
 [UNITS] [DIST]
 """
@@ -208,10 +221,20 @@ def buttons():
                         actions=[act("gcode", MACROS["Pendant: Safe Z"], event="hold")], disabled=gcode_idle),
         "xc_gotoXY0": btn(NAVY, "GO TO\nX0 Y0\n(Z up)\nhold", textSize=1.1,
                           actions=[act("gcode", MACROS["Pendant: Go to XY zero"], event="hold")], disabled=gcode_idle),
-        **{f"xc_bit{i}": btn(DARK, f"BIT\n{label}\n\ntap = next", textSize=1.1,
-                             actions=[act("setUserFlag", "bit", BITS[(i + 1) % len(BITS)][0])],
-                             **{"if": bit_if(i)})
+        # Tap: next bit size. Hold: type the touch plate thickness (see
+        # PLATE_ENTRY_ARG); the "numpad" flag relabels the numpad display.
+        **{f"xc_bit{i}": btn(DARK, f"BIT {label}\ntap = next\n\nhold =\nplate mm", textSize=1.0,
+                             actions=[act("setUserFlag", "bit", BITS[(i + 1) % len(BITS)][0], event="up"),
+                                      act("setUserFlag", "numpad", "plate", event="hold"),
+                                      act("enterWcs", PLATE_ENTRY_ARG, event="hold")],
+                             disabled=gcode_idle, **{"if": bit_if(i)})
            for i, (_, label, _) in enumerate(BITS)},
+        # Stock numpad display, relabelled for plate entry
+        "numpadValue": btn(NAVY,
+                           "{{ ui.userFlags.numpad === 'plate' ? 'Touch plate mm' : ui.input.type }}:\n"
+                           "{{ ui.input.value }}\n"
+                           "{{ ui.userFlags.numpad === 'plate' ? '" + f"{PLATE_MIN_MM}-{PLATE_MAX_MM}, else" + "' : 'was:' }}\n"
+                           "{{ ui.userFlags.numpad === 'plate' ? '" + f"{PLATE_MM}" + "' : ui.input.previous }}"),
         **{f"xc_probe{a}{i}": btn(GREEN, f"PROBE {a}\n{label} bit\n\nhold", textSize=1.1,
                                   actions=[act("gcode", probe_xy_gcode(a, label, dia), event="hold")],
                                   disabled=gcode_idle, **{"if": bit_if(i)})
