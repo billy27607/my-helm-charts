@@ -6,6 +6,7 @@
 {{- $pendantConfig := include "xcarve.pendantConfig" . }}
 {{- $smb := .Values.cncjs.smb }}
 {{- $smbSubPath := "" }}
+{{- $avahiFile := printf "%s-smb.service" (include "xcarve.fullname" .) }}
 {{- if $smb.enabled }}
 {{- $smbSubPath = trimPrefix (printf "%s/" $dataDir) (.Values.cncjs.watchDirectory | default "" | trimSuffix "/") }}
 {{- if or (not .Values.cncjs.persistence.enabled) (not (hasPrefix (printf "%s/" $dataDir) (.Values.cncjs.watchDirectory | default ""))) (eq $smbSubPath "") }}
@@ -162,6 +163,30 @@ spec:
               value: "true"
             - name: WSDD2_DISABLE
               value: "true"
+            {{- if $smb.bonjour.enabled }}
+            - name: BONJOUR_SERVICE_XML
+              value: |
+                <?xml version="1.0" standalone='no'?>
+                <!DOCTYPE service-group SYSTEM "avahi-service.dtd">
+                <service-group>
+                  <name replace-wildcards="yes">{{ $smb.bonjour.name }}</name>
+                  <service>
+                    <type>_smb._tcp</type>
+                    <port>{{ $smb.service.port }}</port>
+                  </service>
+                </service-group>
+          # Announce the share via the host's avahi-daemon while it runs
+          lifecycle:
+            postStart:
+              exec:
+                command:
+                  - sh
+                  - -c
+                  - printf '%s' "$BONJOUR_SERVICE_XML" > /avahi-services/.{{ $avahiFile }}.tmp && mv /avahi-services/.{{ $avahiFile }}.tmp /avahi-services/{{ $avahiFile }}
+            preStop:
+              exec:
+                command: ["rm", "-f", "/avahi-services/{{ $avahiFile }}"]
+            {{- end }}
           ports:
             - name: smb
               containerPort: 445
@@ -174,6 +199,10 @@ spec:
             - name: cncjs-data
               mountPath: /shares/{{ $smb.shareName }}
               subPath: {{ $smbSubPath }}
+            {{- if $smb.bonjour.enabled }}
+            - name: avahi-services
+              mountPath: /avahi-services
+            {{- end }}
           {{- with $smb.resources }}
           resources:
             {{- toYaml . | nindent 12 }}
@@ -199,6 +228,12 @@ spec:
         - name: dev-tty
           hostPath:
             path: {{ .Values.cncjs.device }}
+        {{- if and $smb.enabled $smb.bonjour.enabled }}
+        - name: avahi-services
+          hostPath:
+            path: {{ $smb.bonjour.hostServicesDir }}
+            type: DirectoryOrCreate
+        {{- end }}
       {{- with .Values.cncjs.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}

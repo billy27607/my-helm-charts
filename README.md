@@ -83,7 +83,7 @@ helm upgrade my-release my-charts/scrypted --namespace ourplan --set hostNetwork
 | [scrypted](./charts/scrypted) | NVR home video integration | 0.1.0 |
 | [ubuntu-netboot](./charts/ubuntu-netboot) | PXE/TFTP netboot server for installing Ubuntu Server | 0.1.0 |
 | [website-monitor](./charts/website-monitor) | Website availability monitor | 0.1.0 |
-| [xcarve](./charts/xcarve) | CNCjs with MJPG-Streamer | 0.7.0 |
+| [xcarve](./charts/xcarve) | CNCjs with MJPG-Streamer | 0.7.1 |
 
 ## Development
 

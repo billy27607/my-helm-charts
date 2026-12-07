@@ -78,6 +78,16 @@ cncjs:
     service:
       type: LoadBalancer
       port: 445
+    # Bonjour: announce the share through the host's avahi-daemon (pods can't
+    # reach mDNS multicast themselves). The Samba container writes a
+    # _smb._tcp service file to the host's /etc/avahi/services on start and
+    # removes it on stop, so the node needs avahi-daemon running. Macs then
+    # list the host under Network in the Finder sidebar.
+    bonjour:
+      enabled: true
+      # Name shown in Finder; %h is the host name (xcarve)
+      name: "%h"
+      hostServicesDir: /etc/avahi/services
     resources: {}
 
   # Extra command-line arguments for CNCjs, e.g. ["--mount", "/widget:/path/to/widget"]
