@@ -10,8 +10,10 @@ Usage:
   scripts/xcarve-pendant-layout.py path/to/config.example.json \
       > charts/xcarve/files/pendant-config.json
 
-The probe / safe-Z / go-to-zero buttons run CNCjs macros by name; see
-MACROS below (installed into CNCjs separately).
+The probe / safe-Z / go-to-zero buttons send the G-code in MACROS and
+probe_xy_gcode below. X/Y probing uses the Z touch plate held against the
+left / front side of the stock; the BIT button picks the bit diameter (the
+pendant cannot put a variable into G-code, so each size is its own button).
 """
 import json
 import sys
@@ -24,11 +26,15 @@ WHITE = "#ffffff"
 
 PLATE_MM = 19.15  # Z touch plate thickness (0.754 in)
 # Machine Z (G53, mm) to retract to before XY moves: just below the Z
-# homing switch. X-Carve homes Z to the top, so machine Z is negative below.
-SAFE_Z_MACHINE_MM = -5
+# homing switch. X-Carve homes Z to the top, so machine Z is negative below;
+# homing leaves Z at -$27 (pull-off, 1 mm), so -1.5 almost never lowers Z.
+SAFE_Z_MACHINE_MM = -1.5
 
-# CNCjs macros run by the pendant (by name). Each forces mm for its own moves
-# and restores the units/distance mode it found.
+# Multi-line G-code sent by the probe / safe-Z / go-to-zero buttons. CNCjs
+# expands the %VAR= / [VAR] lines for plain G-code commands, so each forces mm
+# for its own moves and restores the units/distance mode it found. (Sent as
+# "gcode" actions: the pendant's "macro" action does not reach the machine
+# with CNCjs 1.14.)
 MACROS = {
     "Pendant: Probe Z": f"""; Probe Z with the touch plate ({PLATE_MM} mm thick).
 ; Put the plate under the bit and the clip on the bit first.
@@ -57,6 +63,38 @@ G90 G0 X0 Y0
 [UNITS] [DIST]
 """,
 }
+
+# Bit sizes for X/Y probing: (flag value, label, diameter mm). The BIT button
+# cycles the "bit" user flag through these; the first is used when it is unset
+# (the flag resets when the pendant page reloads).
+BITS = [("3.175", '1/8"', 3.175), ("6.35", '1/4"', 6.35), ("1.5875", '1/16"', 1.5875),
+        ("3", "3 mm", 3.0), ("6", "6 mm", 6.0)]
+PROBE_XY_SEARCH_MM = 20  # how far the probe travels looking for the plate
+
+
+def bit_if(i):
+    cond = f"ui.userFlags.bit === '{BITS[i][0]}'"
+    return f"!ui.userFlags.bit || {cond}" if i == 0 else cond
+
+
+def probe_xy_gcode(axis, label, dia):
+    # Front-left corner: the plate is held flat against the left (X) or front
+    # (Y) side of the stock and the bit probes toward it in +X / +Y. The stock
+    # edge is then one plate thickness plus the bit radius past the contact.
+    offset = round(PLATE_MM + dia / 2, 4)
+    side = "left" if axis == "X" else "front"
+    return f"""; Probe {axis} with the touch plate ({PLATE_MM} mm) against the {side} side of the stock,
+; {label} bit ({dia} mm). Bit below the top of the plate, within {PROBE_XY_SEARCH_MM} mm of it, clip on.
+%UNITS=modal.units
+%DIST=modal.distance
+G21 G91
+G38.2 {axis}{PROBE_XY_SEARCH_MM} F150
+G0 {axis}-2
+G38.2 {axis}5 F25
+G10 L20 P0 {axis}-{offset}
+G0 {axis}-5
+[UNITS] [DIST]
+"""
 
 # Stock scenes kept as-is (and every button they use)
 KEEP_SCENES = ["alarm", "numpad", "currentGcode", "fileDetails", "sort"]
@@ -150,10 +188,10 @@ def buttons():
            for a in "XYZ"},
         **{f"xc_goto{a}0": btn(NAVY, f"GO {a}0\n\nhold", textSize=1.2,
                                actions=[act("gcode", f"G90 G0 {a}0", event="hold")], disabled="!cnc.idle")
-           for a in "XY"},
+           for a in "XYZ"},
         "xc_moveInfo": btn(WHITE, "{{ cnc.modal.wcs }} · {{ cnc.distanceUnit }}\n"
-                                  "showing {{ ui.userFlags.showMachinePos ? 'MACHINE' : 'WORK' }}\n"
-                                  "(tap a position to switch)", columns=2, textAlignment="left", textSize=1.1),
+                                  "{{ ui.userFlags.showMachinePos ? 'MACHINE' : 'WORK' }}\n"
+                                  "(tap a\nposition)", textAlignment="left", textSize=0.9),
 
         # --- zero / probe / home --------------------------------------------
         "xc_zeroX": btn(PINK, "ZERO X", textSize=1.3,
@@ -163,19 +201,21 @@ def buttons():
         "xc_zeroZ": btn(PINK, "ZERO Z", textSize=1.3,
                         actions=[act("gcode", "G10 L20 P0 Z0")], disabled=gcode_idle),
         "xc_probeZ": btn(GREEN, "PROBE Z\n\nhold", textSize=1.3,
-                         actions=[act("macro", None, "Pendant: Probe Z", event="hold")], disabled=gcode_idle),
+                         actions=[act("gcode", MACROS["Pendant: Probe Z"], event="hold")], disabled=gcode_idle),
         "xc_home": btn(BLUE, "HOME\n\nhold", textSize=1.3,
                        actions=[act("homing", event="hold")], disabled="cnc.running"),
         "xc_safeZ": btn(NAVY, "SAFE Z\n(to top)\n\nhold", textSize=1.2,
-                        actions=[act("macro", None, "Pendant: Safe Z", event="hold")], disabled=gcode_idle),
+                        actions=[act("gcode", MACROS["Pendant: Safe Z"], event="hold")], disabled=gcode_idle),
         "xc_gotoXY0": btn(NAVY, "GO TO\nX0 Y0\n(Z up)\nhold", textSize=1.1,
-                          actions=[act("macro", None, "Pendant: Go to XY zero", event="hold")], disabled=gcode_idle),
-        "xc_setX": btn(DARK, "SET X\nto…", textSize=1.3,
-                       actions=[act("enterWcs", "x", event="up")], disabled=gcode_idle),
-        "xc_setY": btn(DARK, "SET Y\nto…", textSize=1.3,
-                       actions=[act("enterWcs", "y", event="up")], disabled=gcode_idle),
-        "xc_setZ": btn(DARK, "SET Z\nto…", textSize=1.3,
-                       actions=[act("enterWcs", "z", event="up")], disabled=gcode_idle),
+                          actions=[act("gcode", MACROS["Pendant: Go to XY zero"], event="hold")], disabled=gcode_idle),
+        **{f"xc_bit{i}": btn(DARK, f"BIT\n{label}\n\ntap = next", textSize=1.1,
+                             actions=[act("setUserFlag", "bit", BITS[(i + 1) % len(BITS)][0])],
+                             **{"if": bit_if(i)})
+           for i, (_, label, _) in enumerate(BITS)},
+        **{f"xc_probe{a}{i}": btn(GREEN, f"PROBE {a}\n{label} bit\n\nhold", textSize=1.1,
+                                  actions=[act("gcode", probe_xy_gcode(a, label, dia), event="hold")],
+                                  disabled=gcode_idle, **{"if": bit_if(i)})
+           for a in "XY" for i, (_, label, dia) in enumerate(BITS)},
         "xc_reset": btn(GREY, "RESET", textSize=1.3,
                         actions=[act("reset")]),
         "xc_fullscreen": btn(DARK, "FULL\nSCREEN", textSize=1.1, actions=[act("fullscreen")], **{"if": "ui.web"}),
@@ -245,7 +285,8 @@ def buttons():
 # Move-screen header: work coordinates, state, units, router, hold, back.
 # Stacks show the last visible button.
 def header(switch):
-    return ["xc_moveInfo", None,
+    return ["xc_moveInfo",
+            [f"xc_bit{i}" for i in range(len(BITS))],
             ["xc_state", "alarm", "disconnected"],
             ["xc_unitsMm", "xc_unitsIn"],
             ["xc_spindleOff", "xc_spindleOn"],
@@ -258,12 +299,13 @@ def header(switch):
 # zero / set / go-to buttons; shared controls along the bottom.
 def move_scene(kind):
     j = (lambda n: f"xc_{kind}{n}")
+    probes = (lambda a: [f"xc_probe{a}{i}" for i in range(len(BITS))])
     smooth = kind == "smooth"
     return {"buttons": [
         header("xc_toDash"),
-        ["xc_axisX", None, j("XMinus"), j("XPlus"), "xc_zeroX", "xc_setX", "xc_gotoX0"],
-        ["xc_axisY", None, j("YMinus"), j("YPlus"), "xc_zeroY", "xc_setY", "xc_gotoY0"],
-        ["xc_axisZ", None, j("ZMinus"), j("ZPlus"), "xc_zeroZ", "xc_setZ", "xc_probeZ"],
+        ["xc_axisX", None, j("XMinus"), j("XPlus"), "xc_zeroX", probes("X"), "xc_gotoX0"],
+        ["xc_axisY", None, j("YMinus"), j("YPlus"), "xc_zeroY", probes("Y"), "xc_gotoY0"],
+        ["xc_axisZ", None, j("ZMinus"), j("ZPlus"), "xc_zeroZ", "xc_probeZ", "xc_gotoZ0"],
         ["xc_speedDown" if smooth else "xc_stepDown",
          "xc_speed" if smooth else "xc_step",
          "xc_speedUp" if smooth else "xc_stepUp",

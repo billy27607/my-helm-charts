@@ -226,7 +226,13 @@
       "buttons": [
         [
           "xc_moveInfo",
-          null,
+          [
+            "xc_bit0",
+            "xc_bit1",
+            "xc_bit2",
+            "xc_bit3",
+            "xc_bit4"
+          ],
           [
             "xc_state",
             "alarm",
@@ -253,7 +259,13 @@
           "xc_jogXMinus",
           "xc_jogXPlus",
           "xc_zeroX",
-          "xc_setX",
+          [
+            "xc_probeX0",
+            "xc_probeX1",
+            "xc_probeX2",
+            "xc_probeX3",
+            "xc_probeX4"
+          ],
           "xc_gotoX0"
         ],
         [
@@ -262,7 +274,13 @@
           "xc_jogYMinus",
           "xc_jogYPlus",
           "xc_zeroY",
-          "xc_setY",
+          [
+            "xc_probeY0",
+            "xc_probeY1",
+            "xc_probeY2",
+            "xc_probeY3",
+            "xc_probeY4"
+          ],
           "xc_gotoY0"
         ],
         [
@@ -271,8 +289,8 @@
           "xc_jogZMinus",
           "xc_jogZPlus",
           "xc_zeroZ",
-          "xc_setZ",
-          "xc_probeZ"
+          "xc_probeZ",
+          "xc_gotoZ0"
         ],
         [
           "xc_stepDown",
@@ -289,7 +307,13 @@
       "buttons": [
         [
           "xc_moveInfo",
-          null,
+          [
+            "xc_bit0",
+            "xc_bit1",
+            "xc_bit2",
+            "xc_bit3",
+            "xc_bit4"
+          ],
           [
             "xc_state",
             "alarm",
@@ -316,7 +340,13 @@
           "xc_smoothXMinus",
           "xc_smoothXPlus",
           "xc_zeroX",
-          "xc_setX",
+          [
+            "xc_probeX0",
+            "xc_probeX1",
+            "xc_probeX2",
+            "xc_probeX3",
+            "xc_probeX4"
+          ],
           "xc_gotoX0"
         ],
         [
@@ -325,7 +355,13 @@
           "xc_smoothYMinus",
           "xc_smoothYPlus",
           "xc_zeroY",
-          "xc_setY",
+          [
+            "xc_probeY0",
+            "xc_probeY1",
+            "xc_probeY2",
+            "xc_probeY3",
+            "xc_probeY4"
+          ],
           "xc_gotoY0"
         ],
         [
@@ -334,8 +370,8 @@
           "xc_smoothZMinus",
           "xc_smoothZPlus",
           "xc_zeroZ",
-          "xc_setZ",
-          "xc_probeZ"
+          "xc_probeZ",
+          "xc_gotoZ0"
         ],
         [
           "xc_speedDown",
@@ -864,6 +900,81 @@
       "textAlignment": "left",
       "textSize": 1.6
     },
+    "xc_bit0": {
+      "bgColor": "#ffffff",
+      "text": "BIT\n1/8\"\n\ntap = next",
+      "actions": [
+        {
+          "action": "setUserFlag",
+          "arguments": [
+            "bit",
+            "6.35"
+          ]
+        }
+      ],
+      "textSize": 1.1,
+      "if": "!ui.userFlags.bit || ui.userFlags.bit === '3.175'"
+    },
+    "xc_bit1": {
+      "bgColor": "#ffffff",
+      "text": "BIT\n1/4\"\n\ntap = next",
+      "actions": [
+        {
+          "action": "setUserFlag",
+          "arguments": [
+            "bit",
+            "1.5875"
+          ]
+        }
+      ],
+      "textSize": 1.1,
+      "if": "ui.userFlags.bit === '6.35'"
+    },
+    "xc_bit2": {
+      "bgColor": "#ffffff",
+      "text": "BIT\n1/16\"\n\ntap = next",
+      "actions": [
+        {
+          "action": "setUserFlag",
+          "arguments": [
+            "bit",
+            "3"
+          ]
+        }
+      ],
+      "textSize": 1.1,
+      "if": "ui.userFlags.bit === '1.5875'"
+    },
+    "xc_bit3": {
+      "bgColor": "#ffffff",
+      "text": "BIT\n3 mm\n\ntap = next",
+      "actions": [
+        {
+          "action": "setUserFlag",
+          "arguments": [
+            "bit",
+            "6"
+          ]
+        }
+      ],
+      "textSize": 1.1,
+      "if": "ui.userFlags.bit === '3'"
+    },
+    "xc_bit4": {
+      "bgColor": "#ffffff",
+      "text": "BIT\n6 mm\n\ntap = next",
+      "actions": [
+        {
+          "action": "setUserFlag",
+          "arguments": [
+            "bit",
+            "3.175"
+          ]
+        }
+      ],
+      "textSize": 1.1,
+      "if": "ui.userFlags.bit === '6'"
+    },
     "xc_clear": {
       "bgColor": 1,
       "text": "UNLOAD\nFILE",
@@ -996,10 +1107,9 @@
       "text": "GO TO\nX0 Y0\n(Z up)\nhold",
       "actions": [
         {
-          "action": "macro",
+          "action": "gcode",
           "arguments": [
-            null,
-            "Pendant: Go to XY zero"
+            "; Raise Z, then rapid to work X0 Y0\n%UNITS=modal.units\n%DIST=modal.distance\nG21\nG53 G0 Z-1.5\nG90 G0 X0 Y0\n[UNITS] [DIST]\n"
           ],
           "event": "hold"
         }
@@ -1015,6 +1125,21 @@
           "action": "gcode",
           "arguments": [
             "G90 G0 Y0"
+          ],
+          "event": "hold"
+        }
+      ],
+      "textSize": 1.2,
+      "disabled": "!cnc.idle"
+    },
+    "xc_gotoZ0": {
+      "bgColor": 8,
+      "text": "GO Z0\n\nhold",
+      "actions": [
+        {
+          "action": "gcode",
+          "arguments": [
+            "G90 G0 Z0"
           ],
           "event": "hold"
         }
@@ -1184,10 +1309,9 @@
     },
     "xc_moveInfo": {
       "bgColor": "#ffffff",
-      "text": "{{ cnc.modal.wcs }} \u00b7 {{ cnc.distanceUnit }}\nshowing {{ ui.userFlags.showMachinePos ? 'MACHINE' : 'WORK' }}\n(tap a position to switch)",
-      "columns": 2,
+      "text": "{{ cnc.modal.wcs }} \u00b7 {{ cnc.distanceUnit }}\n{{ ui.userFlags.showMachinePos ? 'MACHINE' : 'WORK' }}\n(tap a\nposition)",
       "textAlignment": "left",
-      "textSize": 1.1
+      "textSize": 0.9
     },
     "xc_noFile": {
       "bgColor": 8,
@@ -1238,15 +1362,174 @@
       ],
       "if": "gcode.name"
     },
+    "xc_probeX0": {
+      "bgColor": 4,
+      "text": "PROBE X\n1/8\" bit\n\nhold",
+      "actions": [
+        {
+          "action": "gcode",
+          "arguments": [
+            "; Probe X with the touch plate (19.15 mm) against the left side of the stock,\n; 1/8\" bit (3.175 mm). Bit below the top of the plate, within 20 mm of it, clip on.\n%UNITS=modal.units\n%DIST=modal.distance\nG21 G91\nG38.2 X20 F150\nG0 X-2\nG38.2 X5 F25\nG10 L20 P0 X-20.7375\nG0 X-5\n[UNITS] [DIST]\n"
+          ],
+          "event": "hold"
+        }
+      ],
+      "textSize": 1.1,
+      "disabled": "!cnc.idle",
+      "if": "!ui.userFlags.bit || ui.userFlags.bit === '3.175'"
+    },
+    "xc_probeX1": {
+      "bgColor": 4,
+      "text": "PROBE X\n1/4\" bit\n\nhold",
+      "actions": [
+        {
+          "action": "gcode",
+          "arguments": [
+            "; Probe X with the touch plate (19.15 mm) against the left side of the stock,\n; 1/4\" bit (6.35 mm). Bit below the top of the plate, within 20 mm of it, clip on.\n%UNITS=modal.units\n%DIST=modal.distance\nG21 G91\nG38.2 X20 F150\nG0 X-2\nG38.2 X5 F25\nG10 L20 P0 X-22.325\nG0 X-5\n[UNITS] [DIST]\n"
+          ],
+          "event": "hold"
+        }
+      ],
+      "textSize": 1.1,
+      "disabled": "!cnc.idle",
+      "if": "ui.userFlags.bit === '6.35'"
+    },
+    "xc_probeX2": {
+      "bgColor": 4,
+      "text": "PROBE X\n1/16\" bit\n\nhold",
+      "actions": [
+        {
+          "action": "gcode",
+          "arguments": [
+            "; Probe X with the touch plate (19.15 mm) against the left side of the stock,\n; 1/16\" bit (1.5875 mm). Bit below the top of the plate, within 20 mm of it, clip on.\n%UNITS=modal.units\n%DIST=modal.distance\nG21 G91\nG38.2 X20 F150\nG0 X-2\nG38.2 X5 F25\nG10 L20 P0 X-19.9437\nG0 X-5\n[UNITS] [DIST]\n"
+          ],
+          "event": "hold"
+        }
+      ],
+      "textSize": 1.1,
+      "disabled": "!cnc.idle",
+      "if": "ui.userFlags.bit === '1.5875'"
+    },
+    "xc_probeX3": {
+      "bgColor": 4,
+      "text": "PROBE X\n3 mm bit\n\nhold",
+      "actions": [
+        {
+          "action": "gcode",
+          "arguments": [
+            "; Probe X with the touch plate (19.15 mm) against the left side of the stock,\n; 3 mm bit (3.0 mm). Bit below the top of the plate, within 20 mm of it, clip on.\n%UNITS=modal.units\n%DIST=modal.distance\nG21 G91\nG38.2 X20 F150\nG0 X-2\nG38.2 X5 F25\nG10 L20 P0 X-20.65\nG0 X-5\n[UNITS] [DIST]\n"
+          ],
+          "event": "hold"
+        }
+      ],
+      "textSize": 1.1,
+      "disabled": "!cnc.idle",
+      "if": "ui.userFlags.bit === '3'"
+    },
+    "xc_probeX4": {
+      "bgColor": 4,
+      "text": "PROBE X\n6 mm bit\n\nhold",
+      "actions": [
+        {
+          "action": "gcode",
+          "arguments": [
+            "; Probe X with the touch plate (19.15 mm) against the left side of the stock,\n; 6 mm bit (6.0 mm). Bit below the top of the plate, within 20 mm of it, clip on.\n%UNITS=modal.units\n%DIST=modal.distance\nG21 G91\nG38.2 X20 F150\nG0 X-2\nG38.2 X5 F25\nG10 L20 P0 X-22.15\nG0 X-5\n[UNITS] [DIST]\n"
+          ],
+          "event": "hold"
+        }
+      ],
+      "textSize": 1.1,
+      "disabled": "!cnc.idle",
+      "if": "ui.userFlags.bit === '6'"
+    },
+    "xc_probeY0": {
+      "bgColor": 4,
+      "text": "PROBE Y\n1/8\" bit\n\nhold",
+      "actions": [
+        {
+          "action": "gcode",
+          "arguments": [
+            "; Probe Y with the touch plate (19.15 mm) against the front side of the stock,\n; 1/8\" bit (3.175 mm). Bit below the top of the plate, within 20 mm of it, clip on.\n%UNITS=modal.units\n%DIST=modal.distance\nG21 G91\nG38.2 Y20 F150\nG0 Y-2\nG38.2 Y5 F25\nG10 L20 P0 Y-20.7375\nG0 Y-5\n[UNITS] [DIST]\n"
+          ],
+          "event": "hold"
+        }
+      ],
+      "textSize": 1.1,
+      "disabled": "!cnc.idle",
+      "if": "!ui.userFlags.bit || ui.userFlags.bit === '3.175'"
+    },
+    "xc_probeY1": {
+      "bgColor": 4,
+      "text": "PROBE Y\n1/4\" bit\n\nhold",
+      "actions": [
+        {
+          "action": "gcode",
+          "arguments": [
+            "; Probe Y with the touch plate (19.15 mm) against the front side of the stock,\n; 1/4\" bit (6.35 mm). Bit below the top of the plate, within 20 mm of it, clip on.\n%UNITS=modal.units\n%DIST=modal.distance\nG21 G91\nG38.2 Y20 F150\nG0 Y-2\nG38.2 Y5 F25\nG10 L20 P0 Y-22.325\nG0 Y-5\n[UNITS] [DIST]\n"
+          ],
+          "event": "hold"
+        }
+      ],
+      "textSize": 1.1,
+      "disabled": "!cnc.idle",
+      "if": "ui.userFlags.bit === '6.35'"
+    },
+    "xc_probeY2": {
+      "bgColor": 4,
+      "text": "PROBE Y\n1/16\" bit\n\nhold",
+      "actions": [
+        {
+          "action": "gcode",
+          "arguments": [
+            "; Probe Y with the touch plate (19.15 mm) against the front side of the stock,\n; 1/16\" bit (1.5875 mm). Bit below the top of the plate, within 20 mm of it, clip on.\n%UNITS=modal.units\n%DIST=modal.distance\nG21 G91\nG38.2 Y20 F150\nG0 Y-2\nG38.2 Y5 F25\nG10 L20 P0 Y-19.9437\nG0 Y-5\n[UNITS] [DIST]\n"
+          ],
+          "event": "hold"
+        }
+      ],
+      "textSize": 1.1,
+      "disabled": "!cnc.idle",
+      "if": "ui.userFlags.bit === '1.5875'"
+    },
+    "xc_probeY3": {
+      "bgColor": 4,
+      "text": "PROBE Y\n3 mm bit\n\nhold",
+      "actions": [
+        {
+          "action": "gcode",
+          "arguments": [
+            "; Probe Y with the touch plate (19.15 mm) against the front side of the stock,\n; 3 mm bit (3.0 mm). Bit below the top of the plate, within 20 mm of it, clip on.\n%UNITS=modal.units\n%DIST=modal.distance\nG21 G91\nG38.2 Y20 F150\nG0 Y-2\nG38.2 Y5 F25\nG10 L20 P0 Y-20.65\nG0 Y-5\n[UNITS] [DIST]\n"
+          ],
+          "event": "hold"
+        }
+      ],
+      "textSize": 1.1,
+      "disabled": "!cnc.idle",
+      "if": "ui.userFlags.bit === '3'"
+    },
+    "xc_probeY4": {
+      "bgColor": 4,
+      "text": "PROBE Y\n6 mm bit\n\nhold",
+      "actions": [
+        {
+          "action": "gcode",
+          "arguments": [
+            "; Probe Y with the touch plate (19.15 mm) against the front side of the stock,\n; 6 mm bit (6.0 mm). Bit below the top of the plate, within 20 mm of it, clip on.\n%UNITS=modal.units\n%DIST=modal.distance\nG21 G91\nG38.2 Y20 F150\nG0 Y-2\nG38.2 Y5 F25\nG10 L20 P0 Y-22.15\nG0 Y-5\n[UNITS] [DIST]\n"
+          ],
+          "event": "hold"
+        }
+      ],
+      "textSize": 1.1,
+      "disabled": "!cnc.idle",
+      "if": "ui.userFlags.bit === '6'"
+    },
     "xc_probeZ": {
       "bgColor": 4,
       "text": "PROBE Z\n\nhold",
       "actions": [
         {
-          "action": "macro",
+          "action": "gcode",
           "arguments": [
-            null,
-            "Pendant: Probe Z"
+            "; Probe Z with the touch plate (19.15 mm thick).\n; Put the plate under the bit and the clip on the bit first.\n%UNITS=modal.units\n%DIST=modal.distance\nG21 G91\nG38.2 Z-50 F150\nG0 Z2\nG38.2 Z-5 F25\nG10 L20 P0 Z19.15\nG0 Z5\n[UNITS] [DIST]\n"
           ],
           "event": "hold"
         }
@@ -1353,60 +1636,14 @@
       "text": "SAFE Z\n(to top)\n\nhold",
       "actions": [
         {
-          "action": "macro",
+          "action": "gcode",
           "arguments": [
-            null,
-            "Pendant: Safe Z"
+            "; Raise Z to just below the top\n%UNITS=modal.units\nG21\nG53 G0 Z-1.5\n[UNITS]\n"
           ],
           "event": "hold"
         }
       ],
       "textSize": 1.2,
-      "disabled": "!cnc.idle"
-    },
-    "xc_setX": {
-      "bgColor": "#ffffff",
-      "text": "SET X\nto\u2026",
-      "actions": [
-        {
-          "action": "enterWcs",
-          "arguments": [
-            "x"
-          ],
-          "event": "up"
-        }
-      ],
-      "textSize": 1.3,
-      "disabled": "!cnc.idle"
-    },
-    "xc_setY": {
-      "bgColor": "#ffffff",
-      "text": "SET Y\nto\u2026",
-      "actions": [
-        {
-          "action": "enterWcs",
-          "arguments": [
-            "y"
-          ],
-          "event": "up"
-        }
-      ],
-      "textSize": 1.3,
-      "disabled": "!cnc.idle"
-    },
-    "xc_setZ": {
-      "bgColor": "#ffffff",
-      "text": "SET Z\nto\u2026",
-      "actions": [
-        {
-          "action": "enterWcs",
-          "arguments": [
-            "z"
-          ],
-          "event": "up"
-        }
-      ],
-      "textSize": 1.3,
       "disabled": "!cnc.idle"
     },
     "xc_smoothXMinus": {
