@@ -4,8 +4,9 @@
 {{- $pendantUrl := $pendant.url | default (printf "https://github.com/Billiam/cncjs-pendant-streamdeck/releases/download/%s/cncjs-pendant-streamdeck.zip" $pendant.version) }}
 {{- $connection := merge (dict) $pendant.connection (dict "port" .Values.cncjs.device) }}
 {{- $pendantConfig := include "xcarve.pendantConfig" . }}
-{{- $pendantFiles := or $pendantConfig $pendant.cameraUrl }}
+{{- $pendantFiles := or $pendantConfig $pendant.cameraUrl $pendant.jogSafety }}
 {{- $cameraFiles := list (.Files.Get "files/pendant-camera.html") (.Files.Get "files/pendant-open-camera.js") }}
+{{- $jogSafetyFiles := list $pendant.jogSafety (.Files.Get "files/pendant-jog-safety.js") (.Files.Get "files/pendant-jog-safety-patch.js") }}
 {{- $share := .Values.cncjs.watchShare }}
 {{- if and $share.source (not .Values.cncjs.watchDirectory) }}
 {{- fail "cncjs.watchShare needs cncjs.watchDirectory (where the share is mounted)" }}
@@ -41,7 +42,7 @@ spec:
         {{- include "xcarve.cncjs.selectorLabels" . | nindent 8 }}
       annotations:
         # Roll the pod when the pendant source or config changes
-        checksum/pendant: {{ list $pendant $pendantUrl $connection $pendantConfig $cameraFiles | toJson | sha256sum | trunc 16 }}
+        checksum/pendant: {{ list $pendant $pendantUrl $connection $pendantConfig $cameraFiles $jogSafetyFiles | toJson | sha256sum | trunc 16 }}
     spec:
       {{- if or $pendant.enabled .Values.cncjs.watchDirectory }}
       initContainers:
@@ -76,7 +77,8 @@ spec:
         {{- if $pendant.enabled }}
         # Write config.json: the chart's config (or the release's example),
         # with the cncjs connection settings applied on top. Add the camera
-        # page and the script the CAMERA tile needs, when cameraUrl is set.
+        # page and the script the CAMERA tile needs, when cameraUrl is set,
+        # and patch hold-to-move to stop when nothing is pressed (jogSafety).
         - name: pendant-config
           image: "{{ .Values.cncjs.image.repository }}:{{ .Values.cncjs.image.tag }}"
           imagePullPolicy: {{ .Values.cncjs.image.pullPolicy }}
@@ -99,6 +101,10 @@ spec:
                 fs.writeFileSync('/pendant/index.html',
                   index.replace('</body>', '<script src="./open-camera.js"></script>\n  </body>'));
                 console.log('Added camera.html and open-camera.js');
+              }
+              if (fs.existsSync('/pendant-config/jog-safety-patch.js')) {
+                fs.copyFileSync('/pendant-config/jog-safety.js', '/pendant/jog-safety.js');
+                require('/pendant-config/jog-safety-patch.js');
               }
           env:
             - name: CONNECTION

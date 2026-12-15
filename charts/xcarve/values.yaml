@@ -92,6 +92,13 @@ cncjs:
     # tablet). Tapping the picture closes the tab. Empty leaves the camera
     # page and the tile's script out (the tile then does nothing).
     cameraUrl: http://xcarve.baezw.com:8080/?action=stream
+    # Hold-to-move safety: pendant 1.2.0 can lose a tile's release (e.g. a
+    # finger slid off the tile) and keep jogging to the end of the axis.
+    # This adds a dead-man switch (files/pendant-jog-safety.js): the jog
+    # stops within one step (~150 ms) once nothing is pressed on the page.
+    # The patch targets 1.2.0's minified code; with another version the pod
+    # will not start until the patch is updated or this is turned off.
+    jogSafety: true
 
   # SMB share of the watch directory: a Samba container in the CNCjs pod
   # serves it at smb://<host>/<shareName>. Open to anyone on the network:

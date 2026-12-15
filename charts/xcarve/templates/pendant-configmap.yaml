@@ -1,6 +1,7 @@
 {{- $config := include "xcarve.pendantConfig" . }}
 {{- $cameraUrl := .Values.cncjs.pendant.cameraUrl }}
-{{- if and .Values.cncjs.enabled .Values.cncjs.pendant.enabled (or $config $cameraUrl) }}
+{{- $jogSafety := .Values.cncjs.pendant.jogSafety }}
+{{- if and .Values.cncjs.enabled .Values.cncjs.pendant.enabled (or $config $cameraUrl $jogSafety) }}
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -17,5 +18,11 @@ data:
     {{- $.Files.Get "files/pendant-camera.html" | replace "__CAMERA_URL__" (toJson .) | nindent 4 }}
   open-camera.js: |
     {{- $.Files.Get "files/pendant-open-camera.js" | nindent 4 }}
+  {{- end }}
+  {{- if $jogSafety }}
+  jog-safety.js: |
+    {{- .Files.Get "files/pendant-jog-safety.js" | nindent 4 }}
+  jog-safety-patch.js: |
+    {{- .Files.Get "files/pendant-jog-safety-patch.js" | nindent 4 }}
   {{- end }}
 {{- end }}
