@@ -79,6 +79,34 @@ G53 G0 Z{SAFE_Z_MACHINE_IN}
 G90 G0 X0 Y0
 [UNITS] [DIST]
 """,
+    # The registration corner: a fixed mechanical corner on the spoilboard
+    # that stock is pushed into, reused across projects. Kept as Grbl's G30
+    # position: G30.1 stores the machine position in Grbl's EEPROM (kept
+    # across CNCjs restarts, power cycles and projects; lost only if Grbl's
+    # settings are reset or the firmware reflashed). Machine coordinates, so
+    # it is only the same spot after homing.
+    # Grbl 1.1 (the X-Carve runs 1.1h) moves only the axes named on G30, and
+    # with G91 X0 Y0 the intermediate point is where the bit already is.
+    "Pendant: Save corner": """; Save this X/Y as the registration corner (machine position, Grbl's G30 position)
+G30.1
+""",
+    "Pendant: Go to corner": f"""; Raise Z, then rapid to the registration corner (G30 position)
+%UNITS=modal.units
+%DIST=modal.distance
+G20
+G53 G0 Z{SAFE_Z_MACHINE_IN}
+G91 G30 X0 Y0
+[UNITS] [DIST]
+""",
+    "Pendant: Go to corner and zero XY": f"""; Raise Z, rapid to the registration corner (G30 position), set work X0 Y0 there
+%UNITS=modal.units
+%DIST=modal.distance
+G20
+G53 G0 Z{SAFE_Z_MACHINE_IN}
+G91 G30 X0 Y0
+G10 L20 P0 X0 Y0
+[UNITS] [DIST]
+""",
 }
 
 # Bit sizes for X/Y probing: (flag value, label, diameter in). The BIT button
@@ -209,10 +237,24 @@ def buttons():
            for a in "XYZ"},
         **{f"xc_goto{a}0": btn(NAVY, f"GO {a}0\n\nhold", textSize=1.2,
                                actions=[act("gcode", f"G90 G0 {a}0", event="hold")], disabled="!cnc.idle")
-           for a in "XYZ"},
-        "xc_moveInfo": btn(WHITE, "{{ cnc.modal.wcs }} · {{ cnc.distanceUnit }}\n"
-                                  "{{ ui.userFlags.showMachinePos ? 'MACHINE' : 'WORK' }}\n"
-                                  "(tap a\nposition)", textAlignment="left", textSize=0.9),
+           for a in "Z"},
+        # Registration corner (Grbl's G30 position, see MACROS). It is kept
+        # for months, so saving takes two steps: hold SET CORNER to arm it
+        # (the "corner" flag), then hold SAVE in the same cell; a tap cancels.
+        "xc_setCorner": btn(GREY, "SET\nCORNER\n\nhold", textSize=1.1,
+                            actions=[act("setUserFlag", "corner", "armed", event="hold")],
+                            disabled=gcode_idle, **{"if": "ui.userFlags.corner !== 'armed'"}),
+        "xc_saveCorner": btn(RED, "SAVE THIS\nX Y AS\nCORNER?\nhold = yes\ntap = no", textSize=0.95,
+                             actions=[act("setUserFlag", "corner", "", event="up"),
+                                      act("gcode", MACROS["Pendant: Save corner"], event="hold"),
+                                      act("setUserFlag", "corner", "", event="hold")],
+                             disabled=gcode_idle, **{"if": "ui.userFlags.corner === 'armed'"}),
+        "xc_gotoCornerZero": btn(PINK, "CORNER\n= X0 Y0\n(Z up, go)\nhold", textSize=1.1,
+                                 actions=[act("gcode", MACROS["Pendant: Go to corner and zero XY"], event="hold")],
+                                 disabled=gcode_idle),
+        "xc_gotoCorner": btn(NAVY, "GO TO\nCORNER\n(Z up)\nhold", textSize=1.1,
+                             actions=[act("gcode", MACROS["Pendant: Go to corner"], event="hold")],
+                             disabled=gcode_idle),
 
         # --- zero / probe / home --------------------------------------------
         "xc_zeroX": btn(PINK, "ZERO X", textSize=1.3,
@@ -319,10 +361,10 @@ def buttons():
     return b
 
 
-# Move-screen header: work coordinates, state, units, router, hold, back.
+# Move-screen header: set corner, bit, state, units, router, hold, back.
 # Stacks show the last visible button.
 def header(switch):
-    return ["xc_moveInfo",
+    return [["xc_setCorner", "xc_saveCorner"],
             [f"xc_bit{i}" for i in range(len(BITS))],
             ["xc_state", "alarm", "disconnected"],
             ["xc_unitsMm", "xc_unitsIn"],
@@ -340,8 +382,8 @@ def move_scene(kind):
     smooth = kind == "smooth"
     return {"buttons": [
         header("xc_toDash"),
-        ["xc_axisX", None, j("XMinus"), j("XPlus"), "xc_zeroX", probes("X"), "xc_gotoX0"],
-        ["xc_axisY", None, j("YMinus"), j("YPlus"), "xc_zeroY", probes("Y"), "xc_gotoY0"],
+        ["xc_axisX", None, j("XMinus"), j("XPlus"), "xc_zeroX", probes("X"), "xc_gotoCornerZero"],
+        ["xc_axisY", None, j("YMinus"), j("YPlus"), "xc_zeroY", probes("Y"), "xc_gotoCorner"],
         ["xc_axisZ", None, j("ZMinus"), j("ZPlus"), "xc_zeroZ", "xc_probeZ", "xc_gotoZ0"],
         ["xc_speedDown" if smooth else "xc_stepDown",
          "xc_speed" if smooth else "xc_step",

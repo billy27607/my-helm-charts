@@ -225,7 +225,10 @@
     "move": {
       "buttons": [
         [
-          "xc_moveInfo",
+          [
+            "xc_setCorner",
+            "xc_saveCorner"
+          ],
           [
             "xc_bit0",
             "xc_bit1",
@@ -266,7 +269,7 @@
             "xc_probeX3",
             "xc_probeX4"
           ],
-          "xc_gotoX0"
+          "xc_gotoCornerZero"
         ],
         [
           "xc_axisY",
@@ -281,7 +284,7 @@
             "xc_probeY3",
             "xc_probeY4"
           ],
-          "xc_gotoY0"
+          "xc_gotoCorner"
         ],
         [
           "xc_axisZ",
@@ -306,7 +309,10 @@
     "moveSmooth": {
       "buttons": [
         [
-          "xc_moveInfo",
+          [
+            "xc_setCorner",
+            "xc_saveCorner"
+          ],
           [
             "xc_bit0",
             "xc_bit1",
@@ -347,7 +353,7 @@
             "xc_probeX3",
             "xc_probeX4"
           ],
-          "xc_gotoX0"
+          "xc_gotoCornerZero"
         ],
         [
           "xc_axisY",
@@ -362,7 +368,7 @@
             "xc_probeY3",
             "xc_probeY4"
           ],
-          "xc_gotoY0"
+          "xc_gotoCorner"
         ],
         [
           "xc_axisZ",
@@ -1179,19 +1185,34 @@
       "textSize": 1.1,
       "if": "ui.web"
     },
-    "xc_gotoX0": {
+    "xc_gotoCorner": {
       "bgColor": 8,
-      "text": "GO X0\n\nhold",
+      "text": "GO TO\nCORNER\n(Z up)\nhold",
       "actions": [
         {
           "action": "gcode",
           "arguments": [
-            "G90 G0 X0"
+            "; Raise Z, then rapid to the registration corner (G30 position)\n%UNITS=modal.units\n%DIST=modal.distance\nG20\nG53 G0 Z-0.06\nG91 G30 X0 Y0\n[UNITS] [DIST]\n"
           ],
           "event": "hold"
         }
       ],
-      "textSize": 1.2,
+      "textSize": 1.1,
+      "disabled": "!cnc.idle"
+    },
+    "xc_gotoCornerZero": {
+      "bgColor": 6,
+      "text": "CORNER\n= X0 Y0\n(Z up, go)\nhold",
+      "actions": [
+        {
+          "action": "gcode",
+          "arguments": [
+            "; Raise Z, rapid to the registration corner (G30 position), set work X0 Y0 there\n%UNITS=modal.units\n%DIST=modal.distance\nG20\nG53 G0 Z-0.06\nG91 G30 X0 Y0\nG10 L20 P0 X0 Y0\n[UNITS] [DIST]\n"
+          ],
+          "event": "hold"
+        }
+      ],
+      "textSize": 1.1,
       "disabled": "!cnc.idle"
     },
     "xc_gotoXY0": {
@@ -1207,21 +1228,6 @@
         }
       ],
       "textSize": 1.1,
-      "disabled": "!cnc.idle"
-    },
-    "xc_gotoY0": {
-      "bgColor": 8,
-      "text": "GO Y0\n\nhold",
-      "actions": [
-        {
-          "action": "gcode",
-          "arguments": [
-            "G90 G0 Y0"
-          ],
-          "event": "hold"
-        }
-      ],
-      "textSize": 1.2,
       "disabled": "!cnc.idle"
     },
     "xc_gotoZ0": {
@@ -1391,12 +1397,6 @@
         }
       ],
       "textSize": 1.0
-    },
-    "xc_moveInfo": {
-      "bgColor": "#ffffff",
-      "text": "{{ cnc.modal.wcs }} \u00b7 {{ cnc.distanceUnit }}\n{{ ui.userFlags.showMachinePos ? 'MACHINE' : 'WORK' }}\n(tap a\nposition)",
-      "textAlignment": "left",
-      "textSize": 0.9
     },
     "xc_noFile": {
       "bgColor": 8,
@@ -1730,6 +1730,55 @@
       ],
       "textSize": 1.2,
       "disabled": "!cnc.idle"
+    },
+    "xc_saveCorner": {
+      "bgColor": 2,
+      "text": "SAVE THIS\nX Y AS\nCORNER?\nhold = yes\ntap = no",
+      "actions": [
+        {
+          "action": "setUserFlag",
+          "arguments": [
+            "corner",
+            ""
+          ],
+          "event": "up"
+        },
+        {
+          "action": "gcode",
+          "arguments": [
+            "; Save this X/Y as the registration corner (machine position, Grbl's G30 position)\nG30.1\n"
+          ],
+          "event": "hold"
+        },
+        {
+          "action": "setUserFlag",
+          "arguments": [
+            "corner",
+            ""
+          ],
+          "event": "hold"
+        }
+      ],
+      "textSize": 0.95,
+      "disabled": "!cnc.idle",
+      "if": "ui.userFlags.corner === 'armed'"
+    },
+    "xc_setCorner": {
+      "bgColor": 1,
+      "text": "SET\nCORNER\n\nhold",
+      "actions": [
+        {
+          "action": "setUserFlag",
+          "arguments": [
+            "corner",
+            "armed"
+          ],
+          "event": "hold"
+        }
+      ],
+      "textSize": 1.1,
+      "disabled": "!cnc.idle",
+      "if": "ui.userFlags.corner !== 'armed'"
     },
     "xc_smoothXMinus": {
       "bgColor": 7,
