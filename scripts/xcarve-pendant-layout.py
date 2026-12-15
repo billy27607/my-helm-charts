@@ -46,6 +46,18 @@ PLATE_ENTRY_ARG = "\n%global.plate="
 # lowers Z.
 SAFE_Z_MACHINE_IN = -0.06
 
+# Start of the go-to-corner G-code: note units / distance mode / work
+# coordinate system to restore, raise Z to SAFE_Z_MACHINE_IN.
+CORNER_PRELUDE = f"""%UNITS=modal.units
+%DIST=modal.distance
+%WCS=modal.wcs === 'G59' ? 'G54' : modal.wcs
+G20
+G53 G0 Z{SAFE_Z_MACHINE_IN}"""
+# Typing a corner coordinate (machine X or Y, in the current units) uses
+# enterWcs like the plate entry: `G10 L20 P1 ` fails harmlessly (error:26)
+# and the next line writes the G59 offset.
+CORNER_ENTRY_ARG = "\nG10 L2 P6 {}"
+
 # Multi-line G-code sent by the probe / safe-Z / go-to-zero buttons. CNCjs
 # expands the %VAR= / [VAR] lines for plain G-code commands, so each runs in
 # inches (G20) and restores the units/distance mode it found. (Sent as
@@ -80,32 +92,28 @@ G90 G0 X0 Y0
 [UNITS] [DIST]
 """,
     # The registration corner: a fixed mechanical corner on the spoilboard
-    # that stock is pushed into, reused across projects. Kept as Grbl's G30
-    # position: G30.1 stores the machine position in Grbl's EEPROM (kept
-    # across CNCjs restarts, power cycles and projects; lost only if Grbl's
-    # settings are reset or the firmware reflashed). Machine coordinates, so
-    # it is only the same spot after homing.
-    # Grbl 1.1 (the X-Carve runs 1.1h) moves only the axes named on G30, and
-    # with G91 X0 Y0 the intermediate point is where the bit already is.
-    "Pendant: Save corner": """; Save this X/Y as the registration corner (machine position, Grbl's G30 position)
-G30.1
+    # that stock is pushed into, reused across projects. Kept as the G59
+    # work offset: Grbl stores it in EEPROM (kept across CNCjs restarts,
+    # power cycles and projects; lost only if Grbl's settings are reset or
+    # the firmware reflashed), and unlike the G28/G30 positions it can be
+    # typed in (G10 L2 P6, machine coordinates) as well as taken from where
+    # the bit is (G10 L20 P6 X0 Y0). Machine coordinates, so it is only the
+    # same spot after homing. So G59 is not free for jobs to use.
+    "Pendant: Corner here": """; Make this X/Y the registration corner (G59 X0 Y0)
+G10 L20 P6 X0 Y0
 """,
-    "Pendant: Go to corner": f"""; Raise Z, then rapid to the registration corner (G30 position)
-%UNITS=modal.units
-%DIST=modal.distance
-G20
-G53 G0 Z{SAFE_Z_MACHINE_IN}
-G91 G30 X0 Y0
-[UNITS] [DIST]
+    "Pendant: Go to corner": f"""; Raise Z, then rapid to the registration corner (G59 X0 Y0)
+{CORNER_PRELUDE}
+G59 G90 G0 X0 Y0
+[WCS] [UNITS] [DIST]
 """,
-    "Pendant: Go to corner and zero XY": f"""; Raise Z, rapid to the registration corner (G30 position), set work X0 Y0 there
-%UNITS=modal.units
-%DIST=modal.distance
-G20
-G53 G0 Z{SAFE_Z_MACHINE_IN}
-G91 G30 X0 Y0
+    # Zeroes the work coordinate system in use (never G59 itself: from G59
+    # it switches to G54 first, so the corner is not wiped).
+    "Pendant: Go to corner and zero XY": f"""; Raise Z, rapid to the registration corner (G59 X0 Y0), set work X0 Y0 there
+{CORNER_PRELUDE}
+G59 G90 G0 X0 Y0
+[WCS] [UNITS] [DIST]
 G10 L20 P0 X0 Y0
-[UNITS] [DIST]
 """,
 }
 
@@ -237,16 +245,39 @@ def buttons():
            for a in "XYZ"},
         **{f"xc_goto{a}0": btn(NAVY, f"GO {a}0\n\nhold", textSize=1.2,
                                actions=[act("gcode", f"G90 G0 {a}0", event="hold")], disabled="!cnc.idle")
-           for a in "Z"},
-        # Registration corner (Grbl's G30 position, see MACROS). It is kept
-        # for months, so saving takes two steps: hold SET CORNER to arm it
-        # (the "corner" flag), then hold SAVE in the same cell; a tap cancels.
-        "xc_setCorner": btn(GREY, "SET\nCORNER\n\nhold", textSize=1.1,
+           for a in "XYZ"},
+        # --- registration corner (G59 offset, see MACROS) --------------------
+        "xc_toCorner": btn(PINK, "CORNER\n▶", textSize=1.3,
+                           actions=[act("navigate", "corner", event="up")]),
+        "xc_cornerBack": btn(BLUE, "◀\nBACK", textSize=1.3,
+                             actions=[act("backScene", event="up")]),
+        "xc_cornerTitle": btn(WHITE, "REGISTRATION CORNER\n"
+                                     "kept on the X-Carve (G59 offset)\n"
+                                     "machine coordinates: home first",
+                              columns=4, textAlignment="left", textSize=1.1),
+        # The pendant shows positions as Grbl reports them: mm here ($13=0),
+        # whatever the G20/G21 mode.
+        **{f"xc_mpos{a}": btn(NAVY, f"machine {a}  {{{{ cnc.mpos.{a.lower()} }}}} mm\n"
+                                    f"   work {{{{ cnc.wpos.{a.lower()} }}}} mm",
+                              columns=2, textAlignment="left", textSize=1.3)
+           for a in "XY"},
+        # Hold, then type the corner's machine X / Y. G10 reads it in the
+        # current units (G20/G21), so the tile names them.
+        **{f"xc_cornerType{a}": btn(GREY, f"TYPE\nCORNER {a}\nmachine, {{{{ cnc.distanceUnit }}}}\nhold",
+                                    textSize=1.0,
+                                    actions=[act("setUserFlag", "numpad", f"corner{a}", event="hold"),
+                                             act("enterWcs", CORNER_ENTRY_ARG.format(a), event="hold")],
+                                    disabled=gcode_idle)
+           for a in "XY"},
+        # Kept for months, so setting it from the bit position takes two
+        # steps: hold to arm (the "corner" flag), then hold SAVE in the same
+        # cell; a tap cancels.
+        "xc_setCorner": btn(GREY, "CORNER\nHERE\n(this X Y)\nhold", textSize=1.1,
                             actions=[act("setUserFlag", "corner", "armed", event="hold")],
                             disabled=gcode_idle, **{"if": "ui.userFlags.corner !== 'armed'"}),
         "xc_saveCorner": btn(RED, "SAVE THIS\nX Y AS\nCORNER?\nhold = yes\ntap = no", textSize=0.95,
                              actions=[act("setUserFlag", "corner", "", event="up"),
-                                      act("gcode", MACROS["Pendant: Save corner"], event="hold"),
+                                      act("gcode", MACROS["Pendant: Corner here"], event="hold"),
                                       act("setUserFlag", "corner", "", event="hold")],
                              disabled=gcode_idle, **{"if": "ui.userFlags.corner === 'armed'"}),
         "xc_gotoCornerZero": btn(PINK, "CORNER\n= X0 Y0\n(Z up, go)\nhold", textSize=1.1,
@@ -279,12 +310,17 @@ def buttons():
                                       act("enterWcs", PLATE_ENTRY_ARG, event="hold")],
                              disabled=gcode_idle, **{"if": bit_if(i)})
            for i, (_, label, _) in enumerate(BITS)},
-        # Stock numpad display, relabelled for plate entry
+        # Stock numpad display, relabelled for plate and corner entry
         "numpadValue": btn(NAVY,
-                           "{{ ui.userFlags.numpad === 'plate' ? 'Touch plate in' : ui.input.type }}:\n"
+                           "{{ ui.userFlags.numpad === 'plate' ? 'Touch plate in'"
+                           " : ui.userFlags.numpad === 'cornerX' ? 'Corner machine X ' + cnc.distanceUnit"
+                           " : ui.userFlags.numpad === 'cornerY' ? 'Corner machine Y ' + cnc.distanceUnit"
+                           " : ui.input.type }}:\n"
                            "{{ ui.input.value }}\n"
-                           "{{ ui.userFlags.numpad === 'plate' ? '" + f"{PLATE_MIN_IN}-{PLATE_MAX_IN}, else" + "' : 'was:' }}\n"
-                           "{{ ui.userFlags.numpad === 'plate' ? '" + f"{PLATE_IN}" + "' : ui.input.previous }}"),
+                           "{{ ui.userFlags.numpad === 'plate' ? '" + f"{PLATE_MIN_IN}-{PLATE_MAX_IN}, else" + "'"
+                           " : (ui.userFlags.numpad === 'cornerX' || ui.userFlags.numpad === 'cornerY') ? '' : 'was:' }}\n"
+                           "{{ ui.userFlags.numpad === 'plate' ? '" + f"{PLATE_IN}" + "'"
+                           " : (ui.userFlags.numpad === 'cornerX' || ui.userFlags.numpad === 'cornerY') ? '' : ui.input.previous }}"),
         **{f"xc_probe{a}{i}": btn(GREEN, f"PROBE {a}\n{label} bit\n\nhold", textSize=1.1,
                                   actions=[act("gcode", probe_xy_gcode(a, label, dia), event="hold")],
                                   disabled=gcode_idle, **{"if": bit_if(i)})
@@ -361,10 +397,10 @@ def buttons():
     return b
 
 
-# Move-screen header: set corner, bit, state, units, router, hold, back.
+# Move-screen header: corner screen, bit, state, units, router, hold, back.
 # Stacks show the last visible button.
 def header(switch):
-    return [["xc_setCorner", "xc_saveCorner"],
+    return ["xc_toCorner",
             [f"xc_bit{i}" for i in range(len(BITS))],
             ["xc_state", "alarm", "disconnected"],
             ["xc_unitsMm", "xc_unitsIn"],
@@ -382,8 +418,8 @@ def move_scene(kind):
     smooth = kind == "smooth"
     return {"buttons": [
         header("xc_toDash"),
-        ["xc_axisX", None, j("XMinus"), j("XPlus"), "xc_zeroX", probes("X"), "xc_gotoCornerZero"],
-        ["xc_axisY", None, j("YMinus"), j("YPlus"), "xc_zeroY", probes("Y"), "xc_gotoCorner"],
+        ["xc_axisX", None, j("XMinus"), j("XPlus"), "xc_zeroX", probes("X"), "xc_gotoX0"],
+        ["xc_axisY", None, j("YMinus"), j("YPlus"), "xc_zeroY", probes("Y"), "xc_gotoY0"],
         ["xc_axisZ", None, j("ZMinus"), j("ZPlus"), "xc_zeroZ", "xc_probeZ", "xc_gotoZ0"],
         ["xc_speedDown" if smooth else "xc_stepDown",
          "xc_speed" if smooth else "xc_step",
@@ -412,6 +448,16 @@ def scenes():
         ]},
         "move": move_scene("jog"),
         "moveSmooth": move_scene("smooth"),
+        # Registration corner: set it here or type it, go there at safe Z
+        "corner": {"buttons": [
+            ["xc_cornerBack", "xc_cornerTitle", None, None, None,
+             ["xc_state", "alarm", "disconnected"], ["hold", "unhold", "stopFeed"]],
+            ["xc_mposX", None, "xc_cornerTypeX", None, None, None, None],
+            ["xc_mposY", None, "xc_cornerTypeY", None, None, None, None],
+            [None] * COLUMNS,
+            [["xc_setCorner", "xc_saveCorner"], None, None,
+             "xc_safeZ", "xc_gotoCorner", "xc_gotoCornerZero", "xc_home"],
+        ]},
     }
 
 
