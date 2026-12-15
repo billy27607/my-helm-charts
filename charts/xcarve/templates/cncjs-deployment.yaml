@@ -5,20 +5,6 @@
 {{- $connection := merge (dict) $pendant.connection (dict "port" .Values.cncjs.device) }}
 {{- $pendantConfig := include "xcarve.pendantConfig" . }}
 {{- $pendantFiles := or $pendantConfig $pendant.cameraUrl }}
-{{- $jogLists := dict }}
-{{- if or $pendant.jogDistances $pendant.jogSpeeds }}
-{{- $jogLists = dict "distances" (required "cncjs.pendant.jogDistances is needed with jogSpeeds" $pendant.jogDistances) "speeds" (required "cncjs.pendant.jogSpeeds is needed with jogDistances" $pendant.jogSpeeds) }}
-{{- range $kind, $need := dict "distances" (dict "mm" 1 "in" 1) "speeds" (dict "mm" 500 "in" 75) }}
-{{- range $unit, $value := $need }}
-{{- $list := index (index $jogLists $kind) $unit | default list }}
-{{- $found := false }}
-{{- range $list }}{{- if eq (float64 .) (float64 $value) }}{{- $found = true }}{{- end }}{{- end }}
-{{- if not $found }}
-{{- fail (printf "cncjs.pendant.jog%s.%s must include %v (the pendant resets to it when the units change)" (title $kind) $unit $value) }}
-{{- end }}
-{{- end }}
-{{- end }}
-{{- end }}
 {{- $cameraFiles := list (.Files.Get "files/pendant-camera.html") (.Files.Get "files/pendant-open-camera.js") }}
 {{- $smb := .Values.cncjs.smb }}
 {{- $smbSubPath := "" }}
@@ -107,30 +93,9 @@ spec:
                   index.replace('</body>', '<script src="./open-camera.js"></script>\n  </body>'));
                 console.log('Added camera.html and open-camera.js');
               }
-              // The pendant hardcodes its jog step/speed lists
-              // ({mm:[...],in:[...]} twice in a row in one asset): swap in ours.
-              const jog = JSON.parse(process.env.JOG_LISTS);
-              if (jog.distances) {
-                const lists = (o) => `{mm:${JSON.stringify(o.mm)},in:${JSON.stringify(o.in)}}`;
-                const re = /(\w+)=\{mm:\[[\d.e,]+\],in:\[[\d.e,]+\]\},(\w+)=\{mm:\[[\d.e,]+\],in:\[[\d.e,]+\]\}/g;
-                const dir = '/pendant/assets';
-                const hits = fs.readdirSync(dir).filter((f) => f.endsWith('.js'))
-                  .map((f) => [f, fs.readFileSync(`${dir}/${f}`, 'utf8')])
-                  .filter(([, src]) => (src.match(re) || []).length === 1);
-                if (hits.length === 1) {
-                  const [f, src] = hits[0];
-                  fs.writeFileSync(`${dir}/${f}`, src.replace(re,
-                    (m, d, s) => `${d}=${lists(jog.distances)},${s}=${lists(jog.speeds)}`));
-                  console.log(`Patched jog lists in ${f}:`, JSON.stringify(jog));
-                } else {
-                  console.log(`WARNING: jog lists not patched (${hits.length} matching assets); the release's lists stay`);
-                }
-              }
           env:
             - name: CONNECTION
               value: {{ $connection | toJson | quote }}
-            - name: JOG_LISTS
-              value: {{ $jogLists | toJson | quote }}
           volumeMounts:
             - name: pendant
               mountPath: /pendant

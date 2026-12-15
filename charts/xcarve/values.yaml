@@ -69,19 +69,6 @@ cncjs:
     # tablet). Tapping the picture closes the tab. Empty leaves the camera
     # page and the tile's script out (the tile then does nothing).
     cameraUrl: http://xcarve.baezw.com:8080/?action=stream
-    # Step sizes (step mode) and speeds (hold-to-move, per minute) the
-    # pendant's -/+ tiles cycle through, per unit. The release hardcodes
-    # mm [0.001, 0.01, 0.1, 1, 10, 20, 50, 100] / in [0.001, 0.01, 0.1, 1, 5, 10, 20]
-    # and speeds mm [500, 2500, 5000] / in [15, 75, 150]; these lists are
-    # patched into its bundle at startup. Ascending; distances must include 1
-    # and speeds 500 (mm) and 75 (in): the pendant resets to those when the
-    # units change. Empty keeps the release's lists.
-    jogDistances:
-      mm: [0.01, 0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10, 20, 50, 100]
-      in: [0.001, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10, 20]
-    jogSpeeds:
-      mm: [100, 250, 500, 1000, 1500, 2500, 5000]
-      in: [5, 10, 15, 25, 50, 75, 100, 150]
 
   # SMB share of the watch directory: a Samba container in the CNCjs pod
   # serves it at smb://<host>/<shareName>. Open to anyone on the network:
