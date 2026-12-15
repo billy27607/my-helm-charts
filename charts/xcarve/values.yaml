@@ -28,8 +28,31 @@ cncjs:
     accessMode: ReadWriteOnce
 
   # Directory CNCjs lists G-code files from (the "Watch Folder", which the
-  # pendant can load files from). Lives on the persistence volume. Empty disables.
-  watchDirectory: /root/.cncjs/gcode
+  # pendant can load files from). On the persistence volume (under
+  # /root/.cncjs), or where watchShare is mounted. Empty disables.
+  watchDirectory: /gcode
+
+  # Mount an SMB share as the watch directory (instead of keeping it on the
+  # persistence volume). Needs csi-driver-smb in the cluster:
+  #   helm upgrade --install csi-driver-smb csi-driver-smb/csi-driver-smb \
+  #     -n kube-system --set controller.replicas=1
+  #   (repo: https://raw.githubusercontent.com/kubernetes-csi/csi-driver-smb/master/charts)
+  # and a Secret in the release namespace with the share's login, made by hand
+  # so the password stays out of this repo:
+  #   kubectl create secret generic xcarve-watch-share \
+  #     --from-literal=username=... --from-literal=password=...
+  # The pod waits (ContainerCreating) until the share can be mounted, so
+  # CNCjs is down while the server is. Empty source keeps the folder local.
+  watchShare:
+    source: //closet.baezw.com/xcarve
+    secretName: xcarve-watch-share
+    mountOptions:
+      - dir_mode=0777
+      - file_mode=0666
+      - noperm
+      - mfsymlinks
+      - cache=strict
+      - noserverino
 
   # Tablet/phone pendant: cncjs-pendant-streamdeck (web mode), served by CNCjs
   # at http://<host>:<port><route>/  (e.g. http://xcarve.baezw.com:8000/pendant/).
@@ -77,7 +100,7 @@ cncjs:
   # /root/.cncjs. Windows 10/11 blocks guest SMB unless "Enable insecure
   # guest logons" is turned on (group policy or AllowInsecureGuestAuth).
   smb:
-    enabled: true
+    enabled: false
     shareName: gcode
     image:
       repository: ghcr.io/servercontainers/samba

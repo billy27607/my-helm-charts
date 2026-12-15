@@ -6,9 +6,16 @@
 {{- $pendantConfig := include "xcarve.pendantConfig" . }}
 {{- $pendantFiles := or $pendantConfig $pendant.cameraUrl }}
 {{- $cameraFiles := list (.Files.Get "files/pendant-camera.html") (.Files.Get "files/pendant-open-camera.js") }}
+{{- $share := .Values.cncjs.watchShare }}
+{{- if and $share.source (not .Values.cncjs.watchDirectory) }}
+{{- fail "cncjs.watchShare needs cncjs.watchDirectory (where the share is mounted)" }}
+{{- end }}
 {{- $smb := .Values.cncjs.smb }}
 {{- $smbSubPath := "" }}
 {{- $avahiFile := printf "%s-smb.service" (include "xcarve.fullname" .) }}
+{{- if and $smb.enabled $share.source }}
+{{- fail "cncjs.smb shares the watch directory on the CNCjs volume: turn it off with cncjs.watchShare" }}
+{{- end }}
 {{- if $smb.enabled }}
 {{- $smbSubPath = trimPrefix (printf "%s/" $dataDir) (.Values.cncjs.watchDirectory | default "" | trimSuffix "/") }}
 {{- if or (not .Values.cncjs.persistence.enabled) (not (hasPrefix (printf "%s/" $dataDir) (.Values.cncjs.watchDirectory | default ""))) (eq $smbSubPath "") }}
@@ -45,7 +52,7 @@ spec:
             - sh
             - -ec
             - |
-              {{- if .Values.cncjs.watchDirectory }}
+              {{- if and .Values.cncjs.watchDirectory (not $share.source) }}
               mkdir -p {{ .Values.cncjs.watchDirectory | quote }}
               {{- end }}
               {{- if $pendant.enabled }}
@@ -145,6 +152,10 @@ spec:
               mountPath: /opt/pendant
               readOnly: true
             {{- end }}
+            {{- if $share.source }}
+            - name: watch-share
+              mountPath: {{ .Values.cncjs.watchDirectory }}
+            {{- end }}
             - name: dev-tty
               mountPath: {{ .Values.cncjs.device }}
           {{- with .Values.cncjs.resources }}
@@ -236,6 +247,11 @@ spec:
           configMap:
             name: {{ include "xcarve.fullname" . }}-pendant
         {{- end }}
+        {{- end }}
+        {{- if $share.source }}
+        - name: watch-share
+          persistentVolumeClaim:
+            claimName: {{ include "xcarve.fullname" . }}-watch-share
         {{- end }}
         - name: dev-tty
           hostPath:
