@@ -553,6 +553,24 @@ entries:
   xcarve:
   - apiVersion: v2
     appVersion: latest
+    created: "2026-12-15T21:21:58.192917805Z"
+    description: A Helm chart for X-Carve CNC machine with CNCjs controller and MJPG-Streamer
+      webcam
+    digest: 0648392ca88da59b2b492092a8386b00f9de81806945a72304622e2d2f8a396e
+    home: https://github.com/cncjs/cncjs
+    keywords:
+    - cnc
+    - cncjs
+    - xcarve
+    - mjpg-streamer
+    - webcam
+    name: xcarve
+    type: application
+    urls:
+    - https://github.com/billy27607/my-helm-charts/releases/download/xcarve-0.13.0/xcarve-0.13.0.tgz
+    version: 0.13.0
+  - apiVersion: v2
+    appVersion: latest
     created: "2026-12-15T20:45:43.060755968Z"
     description: A Helm chart for X-Carve CNC machine with CNCjs controller and MJPG-Streamer
       webcam
@@ -803,4 +821,4 @@ entries:
     urls:
     - https://github.com/billy27607/my-helm-charts/releases/download/xcarve-0.1.0/xcarve-0.1.0.tgz
     version: 0.1.0
-generated: "2026-12-15T20:45:43.061125634Z"
+generated: "2026-12-15T21:21:58.193026589Z"
