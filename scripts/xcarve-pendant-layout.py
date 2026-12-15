@@ -24,7 +24,8 @@ COLUMNS, ROWS = 7, 5
 DARK, GREY, RED, ORANGE, GREEN, BLUE, PINK, TEAL, NAVY = range(9)
 WHITE = "#ffffff"
 
-PLATE_MM = 19.13  # Z touch plate thickness (0.753 in), measured: the default
+PLATE_MM = 19.23  # Z touch plate thickness (0.757 in): measured 19.13, +0.10 because Z cuts
+# came out ~0.004 in shallow (2026-12-15)
 # The plate can be changed on the pendant (hold the BIT tile). The value lives
 # in CNCjs's in-memory `global` object, so it is back to PLATE_MM after CNCjs
 # restarts; values outside this range (typos, 0, blank) also use PLATE_MM.
@@ -177,7 +178,10 @@ def buttons():
         "xc_spindleOn": btn(RED, "ROUTER\nON\n\ntap = off", textSize=1.1,
                             actions=[act("gcode", "M5")], disabled="cnc.running",
                             **{"if": "cnc.modal.spindle === 'M3' || cnc.modal.spindle === 'M4'"}),
-        "xc_toMove": btn(BLUE, "MOVE\nZERO\nPROBE\n▶", textSize=1.2, actions=[act("swapScene", "move", event="up")]),
+        # The move screen opens in hold-to-move mode, in whatever units the
+        # machine is in (the UNITS tile there switches them).
+        "xc_toMove": btn(BLUE, "MOVE\nZERO\nPROBE\n▶", textSize=1.2,
+                         actions=[act("swapScene", "moveSmooth", event="up")]),
         "xc_toDash": btn(GREEN, "◀\nFILES\n& RUN", textSize=1.2, actions=[act("swapScene", "home", event="up")]),
 
         # --- jog settings ---------------------------------------------------
@@ -242,6 +246,10 @@ def buttons():
         "xc_reset": btn(GREY, "RESET", textSize=1.3,
                         actions=[act("reset")]),
         "xc_fullscreen": btn(DARK, "FULL\nSCREEN", textSize=1.1, actions=[act("fullscreen")], **{"if": "ui.web"}),
+        # No pendant action opens a page: the chart's open-camera.js finds this
+        # tile by its description (the cell's aria-label) and opens camera.html
+        # in a separate tab. Keep the description in step with that script.
+        "xc_camera": btn(DARK, "CAMERA\n\u2197", textSize=1.2, description="Open camera", **{"if": "ui.web"}),
 
         # --- job ------------------------------------------------------------
         "xc_preview": {"type": "gcodePreview", "columns": 2, "rows": 2,
@@ -351,7 +359,7 @@ def scenes():
              ["hold", "unhold", "stopFeed"],
              "xc_toMove"],
             ["xc_load", ["xc_noFile", "xc_preview"], None, ["xc_run", "xc_resume"], None, "xc_pause", None],
-            ["xc_clear", None, None, "xc_stop", None, "xc_outline", None],
+            ["xc_clear", None, None, "xc_stop", None, "xc_outline", "xc_camera"],
             [["xc_fileNone3", "xc_fileInfo3"], None, None, ["xc_runIdle", "xc_runMessage"], None, None,
              "xc_fullscreen"],
             ["xc_feed", "xc_feedDown", "xc_feedUp", "xc_feedReset", "xc_rapid25", "xc_rapid50", "xc_rapid100"],

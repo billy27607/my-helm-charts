@@ -1,0 +1,35 @@
+<!doctype html>
+<!-- Camera view opened in its own tab by the pendant's CAMERA tile
+     (open-camera.js). Added to the pendant by the xcarve chart. -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>X-Carve camera</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #000; }
+      img { display: block; width: 100%; height: 100%; object-fit: contain; }
+    </style>
+  </head>
+  <body>
+    <img id="cam" alt="X-Carve camera" title="Tap to return to the pendant" />
+    <script>
+      var url = __CAMERA_URL__;
+      var img = document.getElementById('cam');
+      var retry;
+      function load() {
+        clearTimeout(retry);
+        img.src = url + (url.indexOf('?') < 0 ? '?' : '&') + '_=' + Date.now();
+      }
+      // Safari stops loading in background tabs: restart the stream when the
+      // tab is shown again, and retry while the camera is unreachable
+      document.addEventListener('visibilitychange', function () {
+        if (!document.hidden) load();
+      });
+      img.addEventListener('error', function () { retry = setTimeout(load, 2000); });
+      // Opened by the pendant: a tap closes this tab and Safari goes back to it
+      img.addEventListener('click', function () { if (window.opener) window.close(); });
+      load();
+    </script>
+  </body>
+</html>

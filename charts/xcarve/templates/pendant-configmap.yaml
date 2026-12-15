@@ -1,5 +1,6 @@
 {{- $config := include "xcarve.pendantConfig" . }}
-{{- if and .Values.cncjs.enabled .Values.cncjs.pendant.enabled $config }}
+{{- $cameraUrl := .Values.cncjs.pendant.cameraUrl }}
+{{- if and .Values.cncjs.enabled .Values.cncjs.pendant.enabled (or $config $cameraUrl) }}
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -7,6 +8,14 @@ metadata:
   labels:
     {{- include "xcarve.cncjs.labels" . | nindent 4 }}
 data:
+  {{- with $config }}
   config.json: |
-    {{- $config | nindent 4 }}
+    {{- . | nindent 4 }}
+  {{- end }}
+  {{- with $cameraUrl }}
+  camera.html: |
+    {{- $.Files.Get "files/pendant-camera.html" | replace "__CAMERA_URL__" (toJson .) | nindent 4 }}
+  open-camera.js: |
+    {{- $.Files.Get "files/pendant-open-camera.js" | nindent 4 }}
+  {{- end }}
 {{- end }}

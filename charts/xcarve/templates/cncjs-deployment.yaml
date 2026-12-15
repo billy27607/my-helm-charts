@@ -4,6 +4,22 @@
 {{- $pendantUrl := $pendant.url | default (printf "https://github.com/Billiam/cncjs-pendant-streamdeck/releases/download/%s/cncjs-pendant-streamdeck.zip" $pendant.version) }}
 {{- $connection := merge (dict) $pendant.connection (dict "port" .Values.cncjs.device) }}
 {{- $pendantConfig := include "xcarve.pendantConfig" . }}
+{{- $pendantFiles := or $pendantConfig $pendant.cameraUrl }}
+{{- $jogLists := dict }}
+{{- if or $pendant.jogDistances $pendant.jogSpeeds }}
+{{- $jogLists = dict "distances" (required "cncjs.pendant.jogDistances is needed with jogSpeeds" $pendant.jogDistances) "speeds" (required "cncjs.pendant.jogSpeeds is needed with jogDistances" $pendant.jogSpeeds) }}
+{{- range $kind, $need := dict "distances" (dict "mm" 1 "in" 1) "speeds" (dict "mm" 500 "in" 75) }}
+{{- range $unit, $value := $need }}
+{{- $list := index (index $jogLists $kind) $unit | default list }}
+{{- $found := false }}
+{{- range $list }}{{- if eq (float64 .) (float64 $value) }}{{- $found = true }}{{- end }}{{- end }}
+{{- if not $found }}
+{{- fail (printf "cncjs.pendant.jog%s.%s must include %v (the pendant resets to it when the units change)" (title $kind) $unit $value) }}
+{{- end }}
+{{- end }}
+{{- end }}
+{{- end }}
+{{- $cameraFiles := list (.Files.Get "files/pendant-camera.html") (.Files.Get "files/pendant-open-camera.js") }}
 {{- $smb := .Values.cncjs.smb }}
 {{- $smbSubPath := "" }}
 {{- $avahiFile := printf "%s-smb.service" (include "xcarve.fullname" .) }}
@@ -32,7 +48,7 @@ spec:
         {{- include "xcarve.cncjs.selectorLabels" . | nindent 8 }}
       annotations:
         # Roll the pod when the pendant source or config changes
-        checksum/pendant: {{ list $pendant $pendantUrl $connection $pendantConfig | toJson | sha256sum | trunc 16 }}
+        checksum/pendant: {{ list $pendant $pendantUrl $connection $pendantConfig $cameraFiles | toJson | sha256sum | trunc 16 }}
     spec:
       {{- if or $pendant.enabled .Values.cncjs.watchDirectory }}
       initContainers:
@@ -66,7 +82,8 @@ spec:
             {{- end }}
         {{- if $pendant.enabled }}
         # Write config.json: the chart's config (or the release's example),
-        # with the cncjs connection settings applied on top
+        # with the cncjs connection settings applied on top. Add the camera
+        # page and the script the CAMERA tile needs, when cameraUrl is set.
         - name: pendant-config
           image: "{{ .Values.cncjs.image.repository }}:{{ .Values.cncjs.image.tag }}"
           imagePullPolicy: {{ .Values.cncjs.image.pullPolicy }}
@@ -81,13 +98,43 @@ spec:
               config.cncjs = Object.assign({}, config.cncjs, JSON.parse(process.env.CONNECTION));
               fs.writeFileSync('/pendant/config.json', JSON.stringify(config, null, 2));
               console.log('Wrote config.json from ' + base + ', cncjs:', JSON.stringify(config.cncjs));
+              if (fs.existsSync('/pendant-config/open-camera.js')) {
+                fs.copyFileSync('/pendant-config/camera.html', '/pendant/camera.html');
+                fs.copyFileSync('/pendant-config/open-camera.js', '/pendant/open-camera.js');
+                const index = fs.readFileSync('/pendant/index.html', 'utf8');
+                if (!index.includes('</body>')) throw new Error('index.html has no </body>');
+                fs.writeFileSync('/pendant/index.html',
+                  index.replace('</body>', '<script src="./open-camera.js"></script>\n  </body>'));
+                console.log('Added camera.html and open-camera.js');
+              }
+              // The pendant hardcodes its jog step/speed lists
+              // ({mm:[...],in:[...]} twice in a row in one asset): swap in ours.
+              const jog = JSON.parse(process.env.JOG_LISTS);
+              if (jog.distances) {
+                const lists = (o) => `{mm:${JSON.stringify(o.mm)},in:${JSON.stringify(o.in)}}`;
+                const re = /(\w+)=\{mm:\[[\d.e,]+\],in:\[[\d.e,]+\]\},(\w+)=\{mm:\[[\d.e,]+\],in:\[[\d.e,]+\]\}/g;
+                const dir = '/pendant/assets';
+                const hits = fs.readdirSync(dir).filter((f) => f.endsWith('.js'))
+                  .map((f) => [f, fs.readFileSync(`${dir}/${f}`, 'utf8')])
+                  .filter(([, src]) => (src.match(re) || []).length === 1);
+                if (hits.length === 1) {
+                  const [f, src] = hits[0];
+                  fs.writeFileSync(`${dir}/${f}`, src.replace(re,
+                    (m, d, s) => `${d}=${lists(jog.distances)},${s}=${lists(jog.speeds)}`));
+                  console.log(`Patched jog lists in ${f}:`, JSON.stringify(jog));
+                } else {
+                  console.log(`WARNING: jog lists not patched (${hits.length} matching assets); the release's lists stay`);
+                }
+              }
           env:
             - name: CONNECTION
               value: {{ $connection | toJson | quote }}
+            - name: JOG_LISTS
+              value: {{ $jogLists | toJson | quote }}
           volumeMounts:
             - name: pendant
               mountPath: /pendant
-            {{- if $pendantConfig }}
+            {{- if $pendantFiles }}
             - name: pendant-config
               mountPath: /pendant-config
               readOnly: true
@@ -219,7 +266,7 @@ spec:
         {{- if $pendant.enabled }}
         - name: pendant
           emptyDir: {}
-        {{- if $pendantConfig }}
+        {{- if $pendantFiles }}
         - name: pendant-config
           configMap:
             name: {{ include "xcarve.fullname" . }}-pendant

@@ -194,7 +194,7 @@
           "xc_stop",
           null,
           "xc_outline",
-          null
+          "xc_camera"
         ],
         [
           [
@@ -668,7 +668,7 @@
     },
     "numpadValue": {
       "bgColor": 8,
-      "text": "{{ ui.userFlags.numpad === 'plate' ? 'Touch plate mm' : ui.input.type }}:\n{{ ui.input.value }}\n{{ ui.userFlags.numpad === 'plate' ? '5-50, else' : 'was:' }}\n{{ ui.userFlags.numpad === 'plate' ? '19.13' : ui.input.previous }}"
+      "text": "{{ ui.userFlags.numpad === 'plate' ? 'Touch plate mm' : ui.input.type }}:\n{{ ui.input.value }}\n{{ ui.userFlags.numpad === 'plate' ? '5-50, else' : 'was:' }}\n{{ ui.userFlags.numpad === 'plate' ? '19.23' : ui.input.previous }}"
     },
     "periodSign": {
       "actions": [
@@ -1060,6 +1060,13 @@
       "disabled": "!cnc.idle",
       "if": "ui.userFlags.bit === '6'"
     },
+    "xc_camera": {
+      "bgColor": "#ffffff",
+      "text": "CAMERA\n\u2197",
+      "textSize": 1.2,
+      "description": "Open camera",
+      "if": "ui.web"
+    },
     "xc_clear": {
       "bgColor": 1,
       "text": "UNLOAD\nFILE",
@@ -1447,7 +1454,7 @@
         {
           "action": "gcode",
           "arguments": [
-            "; Probe X with the touch plate (default 19.13 mm) against the left side of the stock,\n; 1/8\" bit (3.175 mm). Bit below the top of the plate, within 20 mm of it, clip on.\n%PLATE=global.plate >= 5 && global.plate <= 50 ? global.plate : 19.13\n%UNITS=modal.units\n%DIST=modal.distance\nG21 G91\nG38.2 X20 F150\nG0 X-2\nG38.2 X5 F25\nG10 L20 P0 X-[PLATE + 1.5875]\nG0 X-5\n[UNITS] [DIST]\n"
+            "; Probe X with the touch plate (default 19.23 mm) against the left side of the stock,\n; 1/8\" bit (3.175 mm). Bit below the top of the plate, within 20 mm of it, clip on.\n%PLATE=global.plate >= 5 && global.plate <= 50 ? global.plate : 19.23\n%UNITS=modal.units\n%DIST=modal.distance\nG21 G91\nG38.2 X20 F150\nG0 X-2\nG38.2 X5 F25\nG10 L20 P0 X-[PLATE + 1.5875]\nG0 X-5\n[UNITS] [DIST]\n"
           ],
           "event": "hold"
         }
@@ -1463,7 +1470,7 @@
         {
           "action": "gcode",
           "arguments": [
-            "; Probe X with the touch plate (default 19.13 mm) against the left side of the stock,\n; 1/4\" bit (6.35 mm). Bit below the top of the plate, within 20 mm of it, clip on.\n%PLATE=global.plate >= 5 && global.plate <= 50 ? global.plate : 19.13\n%UNITS=modal.units\n%DIST=modal.distance\nG21 G91\nG38.2 X20 F150\nG0 X-2\nG38.2 X5 F25\nG10 L20 P0 X-[PLATE + 3.175]\nG0 X-5\n[UNITS] [DIST]\n"
+            "; Probe X with the touch plate (default 19.23 mm) against the left side of the stock,\n; 1/4\" bit (6.35 mm). Bit below the top of the plate, within 20 mm of it, clip on.\n%PLATE=global.plate >= 5 && global.plate <= 50 ? global.plate : 19.23\n%UNITS=modal.units\n%DIST=modal.distance\nG21 G91\nG38.2 X20 F150\nG0 X-2\nG38.2 X5 F25\nG10 L20 P0 X-[PLATE + 3.175]\nG0 X-5\n[UNITS] [DIST]\n"
           ],
           "event": "hold"
         }
@@ -1479,7 +1486,7 @@
         {
           "action": "gcode",
           "arguments": [
-            "; Probe X with the touch plate (default 19.13 mm) against the left side of the stock,\n; 1/16\" bit (1.5875 mm). Bit below the top of the plate, within 20 mm of it, clip on.\n%PLATE=global.plate >= 5 && global.plate <= 50 ? global.plate : 19.13\n%UNITS=modal.units\n%DIST=modal.distance\nG21 G91\nG38.2 X20 F150\nG0 X-2\nG38.2 X5 F25\nG10 L20 P0 X-[PLATE + 0.79375]\nG0 X-5\n[UNITS] [DIST]\n"
+            "; Probe X with the touch plate (default 19.23 mm) against the left side of the stock,\n; 1/16\" bit (1.5875 mm). Bit below the top of the plate, within 20 mm of it, clip on.\n%PLATE=global.plate >= 5 && global.plate <= 50 ? global.plate : 19.23\n%UNITS=modal.units\n%DIST=modal.distance\nG21 G91\nG38.2 X20 F150\nG0 X-2\nG38.2 X5 F25\nG10 L20 P0 X-[PLATE + 0.79375]\nG0 X-5\n[UNITS] [DIST]\n"
           ],
           "event": "hold"
         }
@@ -1495,7 +1502,7 @@
         {
           "action": "gcode",
           "arguments": [
-            "; Probe X with the touch plate (default 19.13 mm) against the left side of the stock,\n; 3 mm bit (3.0 mm). Bit below the top of the plate, within 20 mm of it, clip on.\n%PLATE=global.plate >= 5 && global.plate <= 50 ? global.plate : 19.13\n%UNITS=modal.units\n%DIST=modal.distance\nG21 G91\nG38.2 X20 F150\nG0 X-2\nG38.2 X5 F25\nG10 L20 P0 X-[PLATE + 1.5]\nG0 X-5\n[UNITS] [DIST]\n"
+            "; Probe X with the touch plate (default 19.23 mm) against the left side of the stock,\n; 3 mm bit (3.0 mm). Bit below the top of the plate, within 20 mm of it, clip on.\n%PLATE=global.plate >= 5 && global.plate <= 50 ? global.plate : 19.23\n%UNITS=modal.units\n%DIST=modal.distance\nG21 G91\nG38.2 X20 F150\nG0 X-2\nG38.2 X5 F25\nG10 L20 P0 X-[PLATE + 1.5]\nG0 X-5\n[UNITS] [DIST]\n"
           ],
           "event": "hold"
         }
@@ -1511,7 +1518,7 @@
         {
           "action": "gcode",
           "arguments": [
-            "; Probe X with the touch plate (default 19.13 mm) against the left side of the stock,\n; 6 mm bit (6.0 mm). Bit below the top of the plate, within 20 mm of it, clip on.\n%PLATE=global.plate >= 5 && global.plate <= 50 ? global.plate : 19.13\n%UNITS=modal.units\n%DIST=modal.distance\nG21 G91\nG38.2 X20 F150\nG0 X-2\nG38.2 X5 F25\nG10 L20 P0 X-[PLATE + 3.0]\nG0 X-5\n[UNITS] [DIST]\n"
+            "; Probe X with the touch plate (default 19.23 mm) against the left side of the stock,\n; 6 mm bit (6.0 mm). Bit below the top of the plate, within 20 mm of it, clip on.\n%PLATE=global.plate >= 5 && global.plate <= 50 ? global.plate : 19.23\n%UNITS=modal.units\n%DIST=modal.distance\nG21 G91\nG38.2 X20 F150\nG0 X-2\nG38.2 X5 F25\nG10 L20 P0 X-[PLATE + 3.0]\nG0 X-5\n[UNITS] [DIST]\n"
           ],
           "event": "hold"
         }
@@ -1527,7 +1534,7 @@
         {
           "action": "gcode",
           "arguments": [
-            "; Probe Y with the touch plate (default 19.13 mm) against the front side of the stock,\n; 1/8\" bit (3.175 mm). Bit below the top of the plate, within 20 mm of it, clip on.\n%PLATE=global.plate >= 5 && global.plate <= 50 ? global.plate : 19.13\n%UNITS=modal.units\n%DIST=modal.distance\nG21 G91\nG38.2 Y20 F150\nG0 Y-2\nG38.2 Y5 F25\nG10 L20 P0 Y-[PLATE + 1.5875]\nG0 Y-5\n[UNITS] [DIST]\n"
+            "; Probe Y with the touch plate (default 19.23 mm) against the front side of the stock,\n; 1/8\" bit (3.175 mm). Bit below the top of the plate, within 20 mm of it, clip on.\n%PLATE=global.plate >= 5 && global.plate <= 50 ? global.plate : 19.23\n%UNITS=modal.units\n%DIST=modal.distance\nG21 G91\nG38.2 Y20 F150\nG0 Y-2\nG38.2 Y5 F25\nG10 L20 P0 Y-[PLATE + 1.5875]\nG0 Y-5\n[UNITS] [DIST]\n"
           ],
           "event": "hold"
         }
@@ -1543,7 +1550,7 @@
         {
           "action": "gcode",
           "arguments": [
-            "; Probe Y with the touch plate (default 19.13 mm) against the front side of the stock,\n; 1/4\" bit (6.35 mm). Bit below the top of the plate, within 20 mm of it, clip on.\n%PLATE=global.plate >= 5 && global.plate <= 50 ? global.plate : 19.13\n%UNITS=modal.units\n%DIST=modal.distance\nG21 G91\nG38.2 Y20 F150\nG0 Y-2\nG38.2 Y5 F25\nG10 L20 P0 Y-[PLATE + 3.175]\nG0 Y-5\n[UNITS] [DIST]\n"
+            "; Probe Y with the touch plate (default 19.23 mm) against the front side of the stock,\n; 1/4\" bit (6.35 mm). Bit below the top of the plate, within 20 mm of it, clip on.\n%PLATE=global.plate >= 5 && global.plate <= 50 ? global.plate : 19.23\n%UNITS=modal.units\n%DIST=modal.distance\nG21 G91\nG38.2 Y20 F150\nG0 Y-2\nG38.2 Y5 F25\nG10 L20 P0 Y-[PLATE + 3.175]\nG0 Y-5\n[UNITS] [DIST]\n"
           ],
           "event": "hold"
         }
@@ -1559,7 +1566,7 @@
         {
           "action": "gcode",
           "arguments": [
-            "; Probe Y with the touch plate (default 19.13 mm) against the front side of the stock,\n; 1/16\" bit (1.5875 mm). Bit below the top of the plate, within 20 mm of it, clip on.\n%PLATE=global.plate >= 5 && global.plate <= 50 ? global.plate : 19.13\n%UNITS=modal.units\n%DIST=modal.distance\nG21 G91\nG38.2 Y20 F150\nG0 Y-2\nG38.2 Y5 F25\nG10 L20 P0 Y-[PLATE + 0.79375]\nG0 Y-5\n[UNITS] [DIST]\n"
+            "; Probe Y with the touch plate (default 19.23 mm) against the front side of the stock,\n; 1/16\" bit (1.5875 mm). Bit below the top of the plate, within 20 mm of it, clip on.\n%PLATE=global.plate >= 5 && global.plate <= 50 ? global.plate : 19.23\n%UNITS=modal.units\n%DIST=modal.distance\nG21 G91\nG38.2 Y20 F150\nG0 Y-2\nG38.2 Y5 F25\nG10 L20 P0 Y-[PLATE + 0.79375]\nG0 Y-5\n[UNITS] [DIST]\n"
           ],
           "event": "hold"
         }
@@ -1575,7 +1582,7 @@
         {
           "action": "gcode",
           "arguments": [
-            "; Probe Y with the touch plate (default 19.13 mm) against the front side of the stock,\n; 3 mm bit (3.0 mm). Bit below the top of the plate, within 20 mm of it, clip on.\n%PLATE=global.plate >= 5 && global.plate <= 50 ? global.plate : 19.13\n%UNITS=modal.units\n%DIST=modal.distance\nG21 G91\nG38.2 Y20 F150\nG0 Y-2\nG38.2 Y5 F25\nG10 L20 P0 Y-[PLATE + 1.5]\nG0 Y-5\n[UNITS] [DIST]\n"
+            "; Probe Y with the touch plate (default 19.23 mm) against the front side of the stock,\n; 3 mm bit (3.0 mm). Bit below the top of the plate, within 20 mm of it, clip on.\n%PLATE=global.plate >= 5 && global.plate <= 50 ? global.plate : 19.23\n%UNITS=modal.units\n%DIST=modal.distance\nG21 G91\nG38.2 Y20 F150\nG0 Y-2\nG38.2 Y5 F25\nG10 L20 P0 Y-[PLATE + 1.5]\nG0 Y-5\n[UNITS] [DIST]\n"
           ],
           "event": "hold"
         }
@@ -1591,7 +1598,7 @@
         {
           "action": "gcode",
           "arguments": [
-            "; Probe Y with the touch plate (default 19.13 mm) against the front side of the stock,\n; 6 mm bit (6.0 mm). Bit below the top of the plate, within 20 mm of it, clip on.\n%PLATE=global.plate >= 5 && global.plate <= 50 ? global.plate : 19.13\n%UNITS=modal.units\n%DIST=modal.distance\nG21 G91\nG38.2 Y20 F150\nG0 Y-2\nG38.2 Y5 F25\nG10 L20 P0 Y-[PLATE + 3.0]\nG0 Y-5\n[UNITS] [DIST]\n"
+            "; Probe Y with the touch plate (default 19.23 mm) against the front side of the stock,\n; 6 mm bit (6.0 mm). Bit below the top of the plate, within 20 mm of it, clip on.\n%PLATE=global.plate >= 5 && global.plate <= 50 ? global.plate : 19.23\n%UNITS=modal.units\n%DIST=modal.distance\nG21 G91\nG38.2 Y20 F150\nG0 Y-2\nG38.2 Y5 F25\nG10 L20 P0 Y-[PLATE + 3.0]\nG0 Y-5\n[UNITS] [DIST]\n"
           ],
           "event": "hold"
         }
@@ -1607,7 +1614,7 @@
         {
           "action": "gcode",
           "arguments": [
-            "; Probe Z with the touch plate (set on the pendant, default 19.13 mm).\n; Put the plate under the bit and the clip on the bit first.\n%PLATE=global.plate >= 5 && global.plate <= 50 ? global.plate : 19.13\n%UNITS=modal.units\n%DIST=modal.distance\nG21 G91\nG38.2 Z-50 F150\nG0 Z2\nG38.2 Z-5 F25\nG10 L20 P0 Z[PLATE]\nG0 Z5\n[UNITS] [DIST]\n"
+            "; Probe Z with the touch plate (set on the pendant, default 19.23 mm).\n; Put the plate under the bit and the clip on the bit first.\n%PLATE=global.plate >= 5 && global.plate <= 50 ? global.plate : 19.23\n%UNITS=modal.units\n%DIST=modal.distance\nG21 G91\nG38.2 Z-50 F150\nG0 Z2\nG38.2 Z-5 F25\nG10 L20 P0 Z[PLATE]\nG0 Z5\n[UNITS] [DIST]\n"
           ],
           "event": "hold"
         }
@@ -2022,7 +2029,7 @@
         {
           "action": "swapScene",
           "arguments": [
-            "move"
+            "moveSmooth"
           ],
           "event": "up"
         }
