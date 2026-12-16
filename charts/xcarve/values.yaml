@@ -92,6 +92,13 @@ cncjs:
     # tablet). Tapping the picture closes the tab. Empty leaves the camera
     # page and the tile's script out (the tile then does nothing).
     cameraUrl: http://xcarve.baezw.com:8080/?action=stream
+    # Flip the camera picture on that page, in the browser (CSS). Both on =
+    # rotated 180°, matching how the camera is mounted on the X-Carve. This
+    # replaces mjpgStreamer.flip, which costs about a CPU core: leave that off.
+    # The main CNCjs UI's webcam widget has its own flip settings (per browser).
+    cameraFlip:
+      horizontal: true
+      vertical: true
     # Hold-to-move safety: pendant 1.2.0 can lose a tile's release (e.g. a
     # finger slid off the tile) and keep jogging to the end of the axis.
     # This adds a dead-man switch (files/pendant-jog-safety.js): the jog
@@ -164,13 +171,14 @@ mjpgStreamer:
   resolution: "640x480"
   fps: 30
 
-  # Flip the image in software (the Webcam Pro 9000 has no flip controls).
-  # Both on = rotated 180°, matching how the camera is mounted on the X-Carve.
-  # When either is on, an ffmpeg sidecar flips the frames and mjpg-streamer
-  # serves them at the same URLs; with both off the camera is streamed as-is.
+  # Flip the image on the server (the Webcam Pro 9000 has no flip controls).
+  # When either is on, an ffmpeg sidecar decodes, flips and re-encodes every
+  # frame (about one CPU core at 640x480, 30 fps) and mjpg-streamer serves
+  # them at the same URLs. Off by default: the camera is streamed as-is and
+  # viewers flip it instead (cncjs.pendant.cameraFlip, CNCjs webcam widget).
   flip:
-    horizontal: true
-    vertical: true
+    horizontal: false
+    vertical: false
     # JPEG quality of the re-encoded frames: 2 (best) to 31 (worst)
     quality: 4
 
