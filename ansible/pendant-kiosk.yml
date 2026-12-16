@@ -1,0 +1,9 @@
+# Touch screen showing the CNCjs pendant full screen (cage + Chromium kiosk).
+#   cd ansible
+#   ansible-playbook pendant-kiosk.yml --check --diff     # preview
+#   ansible-playbook pendant-kiosk.yml                    # apply
+#   ansible-playbook pendant-kiosk.yml -l <host>          # one host
+- name: CNCjs pendant kiosk
+  hosts: pendant_kiosk
+  roles:
+    - pendant_kiosk

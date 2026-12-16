@@ -1,0 +1,67 @@
+- name: Install cage and curl
+  ansible.builtin.apt:
+    name: [cage, curl, python3]
+    state: present
+    cache_valid_time: 86400
+
+# Ubuntu ships Chromium only as a snap
+- name: Install Chromium
+  community.general.snap:
+    name: chromium
+    state: present
+
+- name: Create the kiosk user
+  ansible.builtin.user:
+    name: "{{ pendant_kiosk_user }}"
+    comment: CNCjs pendant kiosk
+    home: "/home/{{ pendant_kiosk_user }}"     # snaps only work with homes under /home
+    shell: /usr/sbin/nologin
+    groups: [video, render, input]
+    append: true
+
+- name: Install the launcher
+  ansible.builtin.template:
+    src: pendant-kiosk.sh.j2
+    dest: /usr/local/bin/pendant-kiosk
+    owner: root
+    group: root
+    mode: "0755"
+  notify: Restart kiosk
+
+- name: Install the systemd units
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - pendant-kiosk.service
+    - pendant-kiosk-restart.service
+    - pendant-kiosk-restart.timer
+  notify: Restart kiosk
+
+- name: Read the default boot target
+  ansible.builtin.command: systemctl get-default
+  register: pendant_kiosk_default_target
+  changed_when: false
+  check_mode: false
+
+# The kiosk unit is wanted by graphical.target
+- name: Boot to the graphical target
+  ansible.builtin.command: systemctl set-default graphical.target
+  when: pendant_kiosk_default_target.stdout != 'graphical.target'
+  changed_when: true
+
+- name: Enable and start the kiosk
+  ansible.builtin.systemd_service:
+    name: pendant-kiosk
+    enabled: true
+    state: started
+    daemon_reload: true
+
+- name: Enable the weekly restart timer
+  ansible.builtin.systemd_service:
+    name: pendant-kiosk-restart.timer
+    enabled: "{{ pendant_kiosk_restart_calendar | length > 0 }}"
+    state: "{{ 'started' if pendant_kiosk_restart_calendar else 'stopped' }}"

@@ -5,3 +5,8 @@ all:
     nut_standalone:
       hosts:
         bakerrd-sdr:      # Raspberry Pi 2, Belkin F6C550-AVR
+    # Touch screens showing the CNCjs pendant (pendant-kiosk.yml)
+    pendant_kiosk:
+      hosts:
+        spare1:           # test box, Waveshare 7" 800x480 USB touch
+          ansible_host: spare1.local

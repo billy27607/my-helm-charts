@@ -1,0 +1,35 @@
+#!/bin/sh
+# {{ ansible_managed }}
+# Runs inside cage: get a CNCjs token, then show the pendant full screen.
+set -u
+PENDANT_URL={{ pendant_kiosk_url | quote }}
+SIGNIN_URL={{ (pendant_kiosk_cncjs_url ~ '/api/signin') | quote }}
+
+# Wait for CNCjs (network may still be coming up at boot)
+until token=$(curl -sf --max-time 5 -X POST -H 'Content-Type: application/json' -d '{}' "$SIGNIN_URL" \
+    | python3 -c 'import sys, json; print(json.load(sys.stdin)["token"])' 2>/dev/null) && [ -n "$token" ]; do
+  echo "waiting for CNCjs at $SIGNIN_URL" >&2
+  sleep 5
+done
+
+# Chromium thinks it crashed whenever cage is stopped: don't offer to restore
+prefs="$HOME/snap/chromium/common/chromium/Default/Preferences"
+[ -f "$prefs" ] && sed -i 's/"exit_type":"[^"]*"/"exit_type":"Normal"/; s/"exited_cleanly":false/"exited_cleanly":true/' "$prefs"
+
+case "$PENDANT_URL" in *\?*) sep='&' ;; *) sep='?' ;; esac
+exec /snap/bin/chromium \
+  --kiosk \
+  --ozone-platform=wayland \
+  --no-first-run \
+  --noerrdialogs \
+  --disable-infobars \
+  --hide-crash-restore-bubble \
+  --disable-features=Translate,TouchpadOverscrollHistoryNavigation \
+  --overscroll-history-navigation=0 \
+  --disable-pinch \
+  --password-store=basic \
+  --check-for-update-interval=31536000 \
+{% for flag in pendant_kiosk_chromium_extra_flags %}
+  {{ flag | quote }} \
+{% endfor %}
+  "${PENDANT_URL}${sep}token=${token}"

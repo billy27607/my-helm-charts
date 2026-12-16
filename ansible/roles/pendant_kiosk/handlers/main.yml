@@ -1,0 +1,5 @@
+- name: Restart kiosk
+  ansible.builtin.systemd_service:
+    name: pendant-kiosk
+    state: restarted
+    daemon_reload: true

@@ -61,4 +61,37 @@ Re-run the playbook after the chart's passwords or Pushover credentials change. 
 |---|---|
 | Logs | `journalctl -t nut-notify -t nut-push -t nut-shutdown -t nut-selftest`, and `journalctl -u nut-monitor -u nut-driver@<ups>` for NUT itself |
 | Run the self-test now | `sudo systemctl start nut-selftest` |
+
+# CNCjs pendant kiosk (Ansible)
+
+The `pendant_kiosk` role turns a host with a touch screen into a full-screen [CNCjs pendant](../charts/xcarve), which CNCjs serves at `http://xcarve.baezw.com:8000/pendant/`.
+
+- **Display:** `cage`, a compositor that runs one Wayland app, shows Chromium in kiosk mode on tty1. It runs as the user `kiosk` under `pendant-kiosk.service`, and replaces the login prompt on that VT.
+- **Login:** the pendant normally takes its token from the main CNCjs UI. Instead, at each start the launcher signs in to CNCjs anonymously (`POST /api/signin`; CNCjs has no users) and opens the pendant with `?token=`. These tokens last 30 days, so `pendant-kiosk-restart.timer` restarts the kiosk weekly (Sunday 04:00) to get a new one.
+- **Chromium:** installed from the snap, because Ubuntu has no Chromium deb. The kiosk user's home is under `/home`, which snaps need.
+
+## Usage
+
+```sh
+cd ansible
+ansible-playbook pendant-kiosk.yml --check --diff   # preview (the first run fails at "Enable and start": the unit isn't installed yet)
+ansible-playbook pendant-kiosk.yml                  # apply
+```
+
+Settings are listed in [defaults/main.yml](roles/pendant_kiosk/defaults/main.yml).
+
+## Hosts
+
+| Host | Screen | Notes |
+|---|---|---|
+| `spare1` (192.168.100.97, wired only) | Waveshare 7" 800x480 on DP-2, USB touch (0eef:0005) | Test host. NetworkManager; avahi limited to `enp0s25`. |
+
+## Checking on a host
+
+| What | Command |
+|---|---|
+| Logs | `journalctl -u pendant-kiosk` |
+| Reload the page (also gets a new token) | `sudo systemctl restart pendant-kiosk` |
+| Get a shell on the screen | `Ctrl+Alt+F2` on a keyboard plugged into the host |
+| Screenshot | `sudo -u kiosk XDG_RUNTIME_DIR=/run/user/$(id -u kiosk) WAYLAND_DISPLAY=wayland-0 grim /tmp/kiosk.png` (`apt install grim`) |
 | After a dry-run shutdown | `sudo systemctl restart nut-driver@<ups> nut-monitor` clears the FSD state |

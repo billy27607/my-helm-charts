@@ -1,0 +1,30 @@
+# {{ ansible_managed }}
+# Chromium showing the CNCjs pendant, in cage, on tty{{ pendant_kiosk_tty }}.
+[Unit]
+Description=CNCjs pendant kiosk
+After=systemd-user-sessions.service plymouth-quit-wait.service network-online.target
+Wants=network-online.target
+Conflicts=getty@tty{{ pendant_kiosk_tty }}.service
+After=getty@tty{{ pendant_kiosk_tty }}.service
+
+[Service]
+User={{ pendant_kiosk_user }}
+# A logind session (seat0, /run/user/<uid>) so cage can open the display and input
+PAMName=login
+TTYPath=/dev/tty{{ pendant_kiosk_tty }}
+TTYReset=yes
+TTYVHangup=yes
+TTYVTDisallocate=yes
+StandardInput=tty-fail
+StandardOutput=journal
+StandardError=journal
+UtmpIdentifier=tty{{ pendant_kiosk_tty }}
+UtmpMode=user
+Environment=XDG_SESSION_TYPE=wayland
+# -d: no window decorations; -s: allow VT switching (Ctrl+Alt+Fn)
+ExecStart=/usr/bin/cage -d -s -- /usr/local/bin/pendant-kiosk
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=graphical.target
