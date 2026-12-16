@@ -64,4 +64,4 @@ Re-run the playbook after the chart's passwords or Pushover credentials change. 
 
 # X-Carve CNC host
 
-Moved to its own folder: `~/Documents/Projects/playbooks/xcarve`. It's the `xcarve` and `pendant_kiosk` roles plus a full rebuild guide, run with Podman instead of the old `xcarve` chart on k3s. The history up to the move is in this repo.
+Moved to the `xcarve/` folder of the [playbooks](https://github.com/billy27607/playbooks) repo (`~/Documents/playbooks/xcarve`). It's the `xcarve` and `pendant_kiosk` roles plus a full rebuild guide, run with Podman instead of the old `xcarve` chart on k3s. The history up to the move is in this repo.
