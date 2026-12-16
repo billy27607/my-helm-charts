@@ -78,13 +78,13 @@ ansible-playbook pendant-kiosk.yml --check --diff   # preview (the first run fai
 ansible-playbook pendant-kiosk.yml                  # apply
 ```
 
-Settings are listed in [defaults/main.yml](roles/pendant_kiosk/defaults/main.yml).
+Settings are listed in [defaults/main.yml](roles/pendant_kiosk/defaults/main.yml). Per-host settings go in `host_vars/<host>.yml`. For example, `pendant_kiosk_rotation: 180` turns the picture with `wlr-randr` and the touch input with a udev rule that sets a libinput calibration matrix, so taps stay where you touch.
 
 ## Hosts
 
 | Host | Screen | Notes |
 |---|---|---|
-| `spare1` (192.168.100.97, wired only) | Waveshare 7" 800x480 on DP-2, USB touch (0eef:0005) | Test host. NetworkManager; avahi limited to `enp0s25`. |
+| `spare1` (192.168.100.97, wired only) | Waveshare 7" 800x480 on DP-2, USB touch (0eef:0005) | Test host. Mounted with the cables at the bottom left, so `pendant_kiosk_rotation: 180`. NetworkManager; avahi limited to `enp0s25`. |
 
 ## Checking on a host
 

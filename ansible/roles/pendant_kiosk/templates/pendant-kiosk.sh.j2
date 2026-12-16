@@ -12,6 +12,13 @@ until token=$(curl -sf --max-time 5 -X POST -H 'Content-Type: application/json' 
   sleep 5
 done
 
+{% if pendant_kiosk_rotation | int != 0 %}
+# Rotate the screen (touch is rotated by the udev rule 99-pendant-kiosk-touch.rules)
+for output in $(wlr-randr | sed -n 's/^\([^ ]\+\) .*/\1/p'); do
+  wlr-randr --output "$output" --transform {{ pendant_kiosk_rotation | int }}
+done
+
+{% endif %}
 # Chromium thinks it crashed whenever cage is stopped: don't offer to restore
 prefs="$HOME/snap/chromium/common/chromium/Default/Preferences"
 [ -f "$prefs" ] && sed -i 's/"exit_type":"[^"]*"/"exit_type":"Normal"/; s/"exited_cleanly":false/"exited_cleanly":true/' "$prefs"
