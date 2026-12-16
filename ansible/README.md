@@ -84,7 +84,7 @@ Settings are listed in [defaults/main.yml](roles/pendant_kiosk/defaults/main.yml
 
 | Host | Screen | Notes |
 |---|---|---|
-| `spare1` (192.168.100.97, wired only) | Waveshare 7" 800x480 on DP-2, USB touch (0eef:0005) | Test host. Mounted with the cables at the bottom left, so `pendant_kiosk_rotation: 180`. NetworkManager; avahi limited to `enp0s25`. |
+| `xcarve` (192.168.100.4) | Waveshare 7" 800x480 on HDMI-A-2, USB touch (0eef:0005) | The CNC host: CNCjs runs here in k3s, so after a reboot the kiosk waits until the CNCjs pod answers. Mounted with the cables at the bottom left, so `pendant_kiosk_rotation: 180`. Built and tested first on spare1. |
 
 ## Checking on a host
 

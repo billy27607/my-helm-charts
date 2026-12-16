@@ -8,5 +8,4 @@ all:
     # Touch screens showing the CNCjs pendant (pendant-kiosk.yml)
     pendant_kiosk:
       hosts:
-        spare1:           # test box, Waveshare 7" 800x480 USB touch
-          ansible_host: spare1.local
+        xcarve:           # CNC host (CNCjs runs here in k3s), Waveshare 7" 800x480 USB touch
