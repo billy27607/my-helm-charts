@@ -5,6 +5,10 @@ all:
     nut_standalone:
       hosts:
         bakerrd-sdr:      # Raspberry Pi 2, Belkin F6C550-AVR
+    # CNC host: CNCjs, pendant, camera as Podman containers (xcarve.yml)
+    cnc_host:
+      hosts:
+        xcarve:
     # Touch screens showing the CNCjs pendant (pendant-kiosk.yml)
     pendant_kiosk:
       hosts:

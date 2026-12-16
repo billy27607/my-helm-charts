@@ -95,3 +95,54 @@ Settings are listed in [defaults/main.yml](roles/pendant_kiosk/defaults/main.yml
 | Get a shell on the screen | `Ctrl+Alt+F2` on a keyboard plugged into the host |
 | Screenshot | `sudo -u kiosk XDG_RUNTIME_DIR=/run/user/$(id -u kiosk) WAYLAND_DISPLAY=wayland-0 grim /tmp/kiosk.png` (`apt install grim`) |
 | After a dry-run shutdown | `sudo systemctl restart nut-driver@<ups> nut-monitor` clears the FSD state |
+
+# X-Carve CNC host (Ansible + Podman)
+
+The `xcarve` role runs the X-Carve's services as Podman containers managed by systemd ([quadlets](https://docs.podman.io/en/latest/markdown/podman-systemd.unit.5.html)), replacing the [xcarve chart](../charts/xcarve) on k3s. On this 4-core, 3.4 GiB machine, k3s cost about 1.4 GiB of RAM and 0.6 of a CPU core just to run itself.
+
+| Service | Unit | URL |
+|---|---|---|
+| CNCjs, serving the pendant at `/pendant/` | `xcarve-cncjs` | `http://xcarve.baezw.com:8000/` |
+| Camera (mjpg-streamer) | `xcarve-mjpg-streamer` | `http://xcarve.baezw.com:8080/?action=stream` |
+| Watch folder: `//closet.baezw.com/xcarve`, mounted when first used | `srv-xcarve-gcode.automount` | — |
+
+How it matches the chart:
+
+- **Pendant:** built the same way as by the chart's init containers. The release zip is unpacked and then gets the chart's own config, camera page and jog-safety patch, read from `charts/xcarve/files/`. The build runs in the CNCjs image, and only when one of those inputs changes.
+- **Containers:** both use host networking, are privileged, and mount the host's `/dev` live, so a replugged Arduino or camera is picked up without a restart.
+- **Data:** CNCjs settings (`.cncrc`) live in `/var/lib/xcarve/cncjs`.
+- **Watch folder:** CNCjs mounts the share's parent folder. If the closet server is down, CNCjs still starts, and only the file list fails.
+- **Images:** `latest` images are pulled when the playbook runs and never in between. A container restarts only when its image actually changed.
+- **Job safety:** the role checks with CNCjs first and refuses to restart it while a job is running or paused. `-e xcarve_force=true` skips that check.
+
+## Usage
+
+```sh
+cd ansible
+ansible-playbook xcarve.yml --check --diff
+ansible-playbook xcarve.yml
+```
+
+On the first run, the watch share's login has to be passed in. It is written to `/etc/xcarve/watch-share.cred` (root only), and later runs leave that file alone:
+`-e xcarve_watch_share_username=... -e xcarve_watch_share_password=...`
+
+`-e xcarve_stage_only=true` prepares everything (Podman, images, share, pendant) without installing or starting the containers. It is safe to run while k3s still serves CNCjs.
+
+## Migrating from k3s
+
+1. Stage: `ansible-playbook xcarve.yml -e xcarve_stage_only=true` (plus the share's login on the first run).
+2. Make sure no job is running. Then stop k3s and its pods, keeping it installed so you can roll back:
+   `sudo systemctl disable --now k3s && sudo /usr/local/bin/k3s-killall.sh`
+3. Copy the CNCjs settings from the chart's volume:
+   `sudo cp -a /var/lib/rancher/k3s/storage/pvc-*_default_xcarve-cncjs/. /var/lib/xcarve/cncjs/`
+4. Apply: `ansible-playbook xcarve.yml`
+
+**Rolling back:** remove `/etc/containers/systemd/xcarve-*.container`, run `sudo systemctl daemon-reload && sudo systemctl stop xcarve-cncjs xcarve-mjpg-streamer`, then `sudo systemctl enable --now k3s`.
+
+## Checking on it
+
+| What | Command |
+|---|---|
+| Status | `systemctl status xcarve-cncjs xcarve-mjpg-streamer srv-xcarve-gcode.automount` |
+| Logs | `journalctl -u xcarve-cncjs -u xcarve-mjpg-streamer` |
+| Containers | `sudo podman ps` |

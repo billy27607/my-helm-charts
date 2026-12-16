@@ -1,0 +1,11 @@
+# {{ ansible_managed }}
+[Unit]
+Description=CNCjs watch folder ({{ xcarve_watch_share_source }}), mounted on access
+
+[Automount]
+Where={{ xcarve_watch_mount }}
+# Unmount after 10 idle minutes; the next access mounts it again
+TimeoutIdleSec=600
+
+[Install]
+WantedBy=multi-user.target

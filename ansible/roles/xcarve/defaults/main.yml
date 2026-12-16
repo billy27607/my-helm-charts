@@ -1,0 +1,81 @@
+# X-Carve CNC host: CNCjs (with the pendant) and the camera as Podman
+# containers run by systemd (quadlets), replacing the xcarve Helm chart on k3s.
+# Most settings mirror the chart's values.yaml.
+
+xcarve_data_dir: /var/lib/xcarve          # cncjs/ (CNCjs settings, was the PVC), pendant/
+xcarve_config_dir: /etc/xcarve
+
+# Refuse to run while k3s is active: its service load balancer also claims
+# ports 8000/8080. Stop k3s first (see the README's migration steps).
+xcarve_require_k3s_stopped: true
+
+# true = prepare everything (Podman, images, share, pendant) but don't
+# install or start the containers: safe to run while k3s still serves CNCjs.
+xcarve_stage_only: false
+
+# Restarting CNCjs drops the machine connection, so the role checks first
+# that CNCjs reports no job running. true = skip that check.
+xcarve_force: false
+
+# Pull newer images on each run (restarts the container when one changed).
+# There is no automatic updating between runs.
+xcarve_pull_images: true
+
+# CNCjs
+xcarve_cncjs_image: docker.io/cncjs/cncjs:latest
+xcarve_cncjs_port: 8000
+xcarve_cncjs_device: /dev/ttyACM0
+xcarve_cncjs_extra_args: []
+
+# Watch folder: CNCjs lists G-code from here (the pendant's LOAD too). With a
+# share source it's that SMB share, mounted on first access (automount) at
+# xcarve_watch_mount on the host; CNCjs keeps running while the share is down.
+# The container gets the mount's parent folder, so starting CNCjs doesn't
+# wait for (or fail on) the share; inside it's /srv-watch/<basename>.
+xcarve_watch_directory: /gcode            # container path when there is no share ("" = no watch folder)
+xcarve_watch_share_source: //closet.baezw.com/xcarve   # "" = a local folder in xcarve_data_dir
+xcarve_watch_mount: /srv/xcarve/gcode
+xcarve_watch_share_options:
+  - dir_mode=0777
+  - file_mode=0666
+  - noperm
+  - mfsymlinks
+  - cache=strict
+  - noserverino
+# Login for the share, written once to <xcarve_config_dir>/watch-share.cred
+# (root only) and kept out of this repo: pass them with -e on the first run,
+# e.g. -e xcarve_watch_share_username=machine -e xcarve_watch_share_password=...
+# Later runs leave the existing file alone when these are not given.
+xcarve_watch_share_username: ""
+xcarve_watch_share_password: ""
+
+# Pendant (cncjs-pendant-streamdeck, web mode), served by CNCjs at
+# http://<host>:<port><route>/. See the chart's values.yaml for details.
+xcarve_pendant_enabled: true
+xcarve_pendant_route: /pendant
+xcarve_pendant_version: "1.2.0"
+xcarve_pendant_url: ""                    # zip laid out like the release zip
+xcarve_pendant_connection:
+  socketAddress: xcarve.baezw.com
+  socketPort: 8000
+  secure: false
+  controllerType: Grbl
+  baudRate: 115200
+# Shared with the chart: config.json, camera page, jog safety patch
+xcarve_pendant_files_dir: "{{ playbook_dir }}/../charts/xcarve/files"
+xcarve_pendant_config_file: pendant-config.json   # in xcarve_pendant_files_dir; "" = release example
+xcarve_pendant_camera_url: http://xcarve.baezw.com:8080/?action=stream   # "" = no camera page
+xcarve_pendant_camera_flip:               # flipped in the browser (CSS)
+  horizontal: true
+  vertical: true
+xcarve_pendant_jog_safety: true           # dead-man switch patch; targets pendant 1.2.0
+
+# Camera (mjpg-streamer), http://<host>:<port>/?action=stream
+xcarve_mjpg_enabled: true
+xcarve_mjpg_image: docker.io/badsmoke/mjpg-streamer:latest
+xcarve_mjpg_port: 8080
+# Stable link (ls -l /dev/v4l/by-id/, the -video-index0 entry). The container
+# waits for it, and follows it when the camera is replugged.
+xcarve_mjpg_device: /dev/v4l/by-id/usb-046d_0809_CED71F65-video-index0
+xcarve_mjpg_resolution: 640x480
+xcarve_mjpg_fps: 30

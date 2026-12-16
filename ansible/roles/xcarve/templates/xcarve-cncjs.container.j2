@@ -1,0 +1,42 @@
+# {{ ansible_managed }}
+# CNCjs, with the pendant at {{ xcarve_pendant_route }}. Quadlet: systemd generates
+# xcarve-cncjs.service from this file.
+[Unit]
+Description=CNCjs (X-Carve)
+Wants=network-online.target
+After=network-online.target
+{% if xcarve_watch_share_source %}
+Wants={{ xcarve_watch_unit }}.automount
+After={{ xcarve_watch_unit }}.automount
+{% endif %}
+
+[Container]
+Image={{ xcarve_cncjs_image }}
+ContainerName=xcarve-cncjs
+Network=host
+# Serial port access; host /dev is mounted live so the Arduino can be
+# replugged or reset (ttyACM0 recreated) without restarting the container
+PodmanArgs=--privileged
+Volume=/dev:/dev
+Volume={{ xcarve_data_dir }}/cncjs:/root/.cncjs
+{% if xcarve_pendant_enabled %}
+Volume={{ xcarve_data_dir }}/pendant:/opt/pendant:ro
+{% endif %}
+{% if xcarve_watch_share_source %}
+# The share's parent folder: the share is mounted under it on first access
+# (automount), and rslave passes that mount into the container. Mounting the
+# share's own path would make the container require the share to start.
+Volume={{ xcarve_watch_mount | dirname }}:/srv-watch:rslave
+{% elif xcarve_watch_directory %}
+Volume={{ xcarve_data_dir }}/gcode:{{ xcarve_watch_directory }}
+{% endif %}
+Exec=--port {{ xcarve_cncjs_port }} --config /root/.cncjs/.cncrc{% if xcarve_watch_share_source %} --watch-directory /srv-watch/{{ xcarve_watch_mount | basename }}{% elif xcarve_watch_directory %} --watch-directory {{ xcarve_watch_directory }}{% endif %}{% if xcarve_pendant_enabled %} --mount {{ xcarve_pendant_route }}:/opt/pendant{% endif %}{% for a in xcarve_cncjs_extra_args %} {{ a }}{% endfor %}
+
+
+[Service]
+Restart=always
+RestartSec=5
+TimeoutStartSec=300
+
+[Install]
+WantedBy=multi-user.target
