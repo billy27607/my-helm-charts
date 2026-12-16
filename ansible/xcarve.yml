@@ -1,9 +1,0 @@
-# X-Carve CNC host: CNCjs (+ pendant) and the camera as Podman containers
-# under systemd, replacing the xcarve Helm chart on k3s.
-#   cd ansible
-#   ansible-playbook xcarve.yml --check --diff     # preview
-#   ansible-playbook xcarve.yml                    # apply
-- name: X-Carve CNC host
-  hosts: cnc_host
-  roles:
-    - xcarve

@@ -32,7 +32,6 @@ The repository will now appear in your charts list and auto-refresh when you upd
    - hdhomerun-app-proxy
    - hdhomerun-tuner-proxy
    - website-monitor
-   - xcarve
    - auto-mount
    - avahi-daemon
    - rtl-sdr

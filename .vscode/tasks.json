@@ -5,7 +5,7 @@
       "id": "chartName",
       "type": "pickString",
       "description": "Select a chart to deploy",
-      "options": ["auto-mount", "avahi-daemon", "brave-remote", "hdhomerun-app-proxy", "hdhomerun-tuner-proxy", "homebridge", "iperf3", "mdns-reflector", "nut-ups", "octoprint", "prometheus", "rtl-sdr", "scrypted", "ubuntu-netboot", "website-monitor", "xcarve"]
+      "options": ["auto-mount", "avahi-daemon", "brave-remote", "hdhomerun-app-proxy", "hdhomerun-tuner-proxy", "homebridge", "iperf3", "mdns-reflector", "nut-ups", "octoprint", "prometheus", "rtl-sdr", "scrypted", "ubuntu-netboot", "website-monitor"]
     },
     {
       "id": "releaseName",

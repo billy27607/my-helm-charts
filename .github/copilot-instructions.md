@@ -66,12 +66,12 @@ This repository contains three types of charts:
   - website-monitor: monitoring with ConfigMap-based shell script injection
   - mdns-reflector: selective mDNS/Bonjour reflection with Python-based service filtering
 
-**Multi-Component Charts**: homebridge (Homebridge + Mosquitto), xcarve (CNCjs + MJPG-Streamer), octoprint (OctoPrint + MJPG-Streamer)
+**Multi-Component Charts**: homebridge (Homebridge + Mosquitto), octoprint (OctoPrint + MJPG-Streamer)
 - Multiple deployments bundled in one chart
 - Pattern structure:
   - Separate `deployment-<component>.yaml` and `service-<component>.yaml` templates
   - Conditional enablement via `.<component>.enabled` in values.yaml
-  - Component-specific helpers in `_helpers.tpl` (e.g., `homebridge.mosquitto.labels`, `xcarve.cncjs.labels`, `octoprint.octoprint.labels`)
+  - Component-specific helpers in `_helpers.tpl` (e.g., `homebridge.mosquitto.labels`, `octoprint.mjpgStreamer.labels`)
   - Each component has nested values: `.<component>.image`, `.<component>.persistence`, `.<component>.service`
 - Pattern examples:
   - octoprint: 3D printer control with USB serial device access + webcam streaming
@@ -127,7 +127,7 @@ Tasks automatically:
 
 **Task inputs defined in `.vscode/tasks.json`:**
 - `chartName`: Hardcoded list of all charts (must match directory names in `charts/`)
-  - Current list: `["homebridge", "iperf3", "rtl-sdr", "hdhomerun-app-proxy", "auto-mount", "hdhomerun-tuner-proxy", "prometheus", "xcarve", "scrypted", "firefox-remote", "website-monitor", "octoprint", "mdns-reflector"]`
+  - Current list: `["homebridge", "iperf3", "rtl-sdr", "hdhomerun-app-proxy", "auto-mount", "hdhomerun-tuner-proxy", "prometheus", "scrypted", "firefox-remote", "website-monitor", "octoprint", "mdns-reflector"]`
 - `releaseName`: Custom release name (user input)
 - `namespace`: Target namespace (default: "ourplan")
 - `helmExtraArgs`: Additional flags (e.g., `--set key=value`)
@@ -166,7 +166,7 @@ All charts follow standard Helm helper structure in `_helpers.tpl`:
 {{- define "<chart>.selectorLabels" -}}...{{- end }}
 ```
 
-For multi-component charts (homebridge, xcarve), add component-specific variants:
+For multi-component charts (homebridge, octoprint), add component-specific variants:
 ```go
 {{/* homebridge pattern - name suffix in helper */}}
 {{- define "homebridge.mosquitto.labels" -}}
@@ -179,15 +179,15 @@ app.kubernetes.io/name: {{ include "homebridge.name" . }}-mosquitto
 app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end }}
 
-{{/* xcarve pattern - component label */}}
-{{- define "xcarve.cncjs.labels" -}}
-{{ include "xcarve.labels" . }}
-app.kubernetes.io/component: cncjs
+{{/* octoprint pattern - component label */}}
+{{- define "octoprint.mjpgStreamer.labels" -}}
+{{ include "octoprint.labels" . }}
+app.kubernetes.io/component: mjpg-streamer
 {{- end }}
 
-{{- define "xcarve.cncjs.selectorLabels" -}}
-{{ include "xcarve.selectorLabels" . }}
-app.kubernetes.io/component: cncjs
+{{- define "octoprint.mjpgStreamer.selectorLabels" -}}
+{{ include "octoprint.selectorLabels" . }}
+app.kubernetes.io/component: mjpg-streamer
 {{- end }}
 ```
 
@@ -210,7 +210,7 @@ spec:
 
 **Key pattern differences:**
 - **homebridge**: Uses name suffix in both helper definition and selectorLabels (e.g., `homebridge.name` → `homebridge.name-mosquitto`)
-- **xcarve**: Uses `app.kubernetes.io/component` label added to base labels (both components share base name)
+- **octoprint**: Uses `app.kubernetes.io/component` label added to base labels (both components share base name)
 
 ### Values.yaml Organization
 Structure by concern, not alphabetically:
@@ -312,7 +312,7 @@ scripts/k8s-helpers.sh helm-install my-service test-release
 
 ### Migrating from Docker Compose
 1. Copy service config from `scrypted-compose.yaml` or similar
-2. Create chart structure matching existing single-service charts (scrypted, iperf3) or multi-component charts (homebridge, xcarve)
+2. Create chart structure matching existing single-service charts (scrypted, iperf3) or multi-component charts (homebridge, octoprint)
 3. Key translations:
    - `network_mode: host` → `hostNetwork: true`
    - `volumes` → `persistence.hostPath` or `volumeMounts`

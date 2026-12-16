@@ -38,7 +38,6 @@ All charts should have proper semantic versioning in `Chart.yaml`:
 - [ ] rtl-sdr: 0.1.0 ✓
 - [ ] scrypted: 0.1.0 ✓
 - [ ] website-monitor: 0.1.0 ✓
-- [ ] xcarve: 0.2.0 ✓
 
 ## ✅ Testing the Repository
 

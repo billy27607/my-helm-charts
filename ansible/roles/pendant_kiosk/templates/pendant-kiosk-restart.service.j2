@@ -1,7 +1,0 @@
-# {{ ansible_managed }}
-[Unit]
-Description=Restart the CNCjs pendant kiosk
-
-[Service]
-Type=oneshot
-ExecStart=/usr/bin/systemctl restart pendant-kiosk.service
