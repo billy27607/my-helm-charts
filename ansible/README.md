@@ -84,13 +84,13 @@ Settings are listed in [defaults/main.yml](roles/pendant_kiosk/defaults/main.yml
 
 | Host | Screen | Notes |
 |---|---|---|
-| `xcarve` (192.168.100.4) | Waveshare 7" 800x480 on HDMI-A-2, USB touch (0eef:0005) | The CNC host: CNCjs runs here in k3s, so after a reboot the kiosk waits until the CNCjs pod answers. Mounted with the cables at the bottom left, so `pendant_kiosk_rotation: 180`. Built and tested first on spare1. |
+| `xcarve` (192.168.100.4) | Waveshare 7" 800x480 on HDMI-A-2, USB touch (0eef:0005) | The CNC host: CNCjs runs here in k3s, so after a reboot the screen stays blank until the CNCjs pod answers, about 2.5 minutes after power-on. Mounted with the cables at the bottom left, so `pendant_kiosk_rotation: 180`. Built and tested first on spare1. |
 
 ## Checking on a host
 
 | What | Command |
 |---|---|
-| Logs | `journalctl -u pendant-kiosk` |
+| Logs | `journalctl -u pendant-kiosk` for start and stop, `journalctl _COMM=pendant-kiosk` for the launcher ("waiting for CNCjs"). The launcher runs in the kiosk's login session, so its output isn't logged under the unit. |
 | Reload the page (also gets a new token) | `sudo systemctl restart pendant-kiosk` |
 | Get a shell on the screen | `Ctrl+Alt+F2` on a keyboard plugged into the host |
 | Screenshot | `sudo -u kiosk XDG_RUNTIME_DIR=/run/user/$(id -u kiosk) WAYLAND_DISPLAY=wayland-0 grim /tmp/kiosk.png` (`apt install grim`) |
