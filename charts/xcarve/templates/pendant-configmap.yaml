@@ -14,8 +14,10 @@ data:
     {{- . | nindent 4 }}
   {{- end }}
   {{- with $cameraUrl }}
+  {{- $flip := $.Values.cncjs.pendant.cameraFlip | default dict }}
+  {{- $transform := compact (list (ternary "scaleX(-1)" "" (eq $flip.horizontal true)) (ternary "scaleY(-1)" "" (eq $flip.vertical true))) | join " " | default "none" }}
   camera.html: |
-    {{- $.Files.Get "files/pendant-camera.html" | replace "__CAMERA_URL__" (toJson .) | nindent 4 }}
+    {{- $.Files.Get "files/pendant-camera.html" | replace "__CAMERA_URL__" (toJson .) | replace "__CAMERA_TRANSFORM__" $transform | nindent 4 }}
   open-camera.js: |
     {{- $.Files.Get "files/pendant-open-camera.js" | nindent 4 }}
   {{- end }}
